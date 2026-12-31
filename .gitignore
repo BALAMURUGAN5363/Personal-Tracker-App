@@ -1,0 +1,25 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.idea/
+.vscode/
+
+# Personal data must never be committed
+*.db
+*.db-shm
+*.db-wal
+*.sqlite3
+*.xlsx
+*.log
+
+# Local planning notes
+/context.md
+/CLAUDE_PROMPT.md
+/Tracker_App/
