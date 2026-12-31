@@ -1,12 +1,17 @@
 from __future__ import annotations
 
-from sqlalchemy import func, select
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.validators import require_full_allocation
 from app.database.base import Base
+from app.database.engine import MIGRATIONS_DIR, create_sqlite_engine, run_migrations
 from app.database.seed_data import SEED_VERSION_KEY, seed_defaults
-from app.database.session import session_scope
+from app.database.session import create_session_factory, session_scope
 from app.models import (
     Account,
     AllocationProfile,
@@ -116,3 +121,35 @@ def test_user_renames_and_deletions_survive_a_relaunch(factory: sessionmaker[Ses
         assert seed_defaults(session) == 0
         names = set(session.scalars(select(Account.name)))
         assert names == {"ICICI Bank", "SBI Joint", "Canara Bank", "Credit Card"}
+
+
+def test_a_phase_1_database_gains_keys_and_only_the_new_category(tmp_path: Path) -> None:
+    engine = create_sqlite_engine(tmp_path / "old.db")
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS_DIR))
+    with engine.connect() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "fa5532201082")
+    insert = text(
+        "INSERT INTO finance_categories (id, name, category_type, default_necessity, "
+        "is_system, is_active, sort_order) VALUES (:id, :name, :kind, 'unclassified', 1, 1, 0)"
+    )
+    with engine.begin() as connection:
+        # A user who kept only two categories.
+        connection.execute(insert, {"id": 1, "name": "Salary", "kind": "income"})
+        connection.execute(insert, {"id": 2, "name": "My own", "kind": "expense"})
+        connection.execute(text("INSERT INTO app_settings (key, value) VALUES ('seed_version', 1)"))
+
+    run_migrations(engine)
+    factory = create_session_factory(engine)
+    with session_scope(factory) as session:
+        assert seed_defaults(session) == 1
+        assert seed_defaults(session) == 0
+    with factory() as session:
+        found = session.execute(select(FinanceCategory.name, FinanceCategory.system_key)).all()
+        assert {tuple(row) for row in found} == {
+            ("Allowance", "allowance_received"),
+            ("My own", None),
+            ("Salary", "salary"),
+        }
+    engine.dispose()

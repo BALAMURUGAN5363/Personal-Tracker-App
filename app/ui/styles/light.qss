@@ -74,3 +74,141 @@ QLabel#placeholderText {
     color: #56616f;
     font-size: 15px;
 }
+
+/* Finance */
+QWidget#scrollContent {
+    background-color: transparent;
+}
+
+QScrollArea {
+    background-color: transparent;
+    border: none;
+}
+
+QLabel#cardTitle {
+    color: #56616f;
+    font-size: 13px;
+}
+
+QLabel#cardValue {
+    font-size: 21px;
+    font-weight: 600;
+}
+
+QLabel#cardValue[negative="true"], QLabel#errorText, QLabel[negative="true"] {
+    color: #b3261e;
+}
+
+QLabel#cardCaption, QLabel#hint {
+    color: #56616f;
+    font-size: 12px;
+}
+
+QLabel#sectionTitle, QLabel#strong {
+    font-weight: 600;
+}
+
+QPushButton {
+    color: #1b2027;
+    background-color: #ffffff;
+    border: 1px solid #dce1e7;
+    border-radius: 8px;
+    padding: 7px 14px;
+}
+
+QPushButton:hover {
+    background-color: #eef1f4;
+}
+
+QPushButton:focus {
+    border-color: #0f7f73;
+}
+
+QPushButton:disabled {
+    color: #56616f;
+}
+
+QPushButton#primary {
+    color: #ffffff;
+    background-color: #0f7f73;
+    border-color: #0f7f73;
+    font-weight: 600;
+}
+
+QPushButton#primary:hover, QPushButton#primary:focus {
+    background-color: #0b6a60;
+}
+
+QPushButton#tab {
+    color: #56616f;
+    background-color: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    padding: 7px 4px;
+    margin-right: 14px;
+}
+
+QPushButton#tab:checked, QPushButton#tab:hover, QPushButton#tab:focus {
+    color: #1b2027;
+}
+
+QPushButton#tab:checked {
+    border-bottom-color: #0f7f73;
+}
+
+QLineEdit, QPlainTextEdit, QComboBox, QDateEdit {
+    color: #1b2027;
+    background-color: #ffffff;
+    border: 1px solid #dce1e7;
+    border-radius: 6px;
+    padding: 5px 8px;
+    min-height: 20px;
+}
+
+QComboBox::drop-down, QDateEdit::drop-down {
+    border: none;
+    width: 22px;
+}
+
+QComboBox::down-arrow, QDateEdit::down-arrow {
+    image: url("@styles/chevron-light.svg");
+    width: 12px;
+    height: 12px;
+}
+
+QTableView::item {
+    padding: 0 8px;
+}
+
+QLineEdit:focus, QPlainTextEdit:focus, QComboBox:focus, QDateEdit:focus {
+    border-color: #0f7f73;
+}
+
+QTableView {
+    color: #1b2027;
+    background-color: #ffffff;
+    alternate-background-color: #f5f7f9;
+    border: 1px solid #dce1e7;
+    border-radius: 8px;
+    selection-color: #1b2027;
+    selection-background-color: #dcf1ee;
+}
+
+QHeaderView::section {
+    color: #56616f;
+    background-color: #ffffff;
+    border: none;
+    border-bottom: 1px solid #dce1e7;
+    padding: 7px 10px;
+}
+
+QFrame#toast {
+    background-color: #ffffff;
+    border: 1px solid #0f7f73;
+    border-radius: 8px;
+}
+
+QDialog {
+    background-color: #f5f7f9;
+}

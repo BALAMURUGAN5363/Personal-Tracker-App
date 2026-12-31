@@ -29,7 +29,7 @@ personal-pulse = "app.main:main"
 include = ["app*"]
 
 [tool.setuptools.package-data]
-"app.ui" = ["styles/*.qss"]
+"app.ui" = ["styles/*.qss", "styles/*.svg"]
 "app.database.migrations" = ["script.py.mako"]
 
 [tool.pytest.ini_options]

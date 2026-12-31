@@ -17,6 +17,8 @@ NOT_AVAILABLE: Final = "N/A"
 MINOR_PER_MAJOR: Final = 100
 # SQLite stores integers in 64 signed bits.
 MAX_AMOUNT_MINOR: Final = 2**63 - 1
+# One entry is capped far lower so that totals over many entries still fit.
+MAX_ENTRY_MINOR: Final = 10**14
 
 # Percentages are stored as whole basis points: 50% == 5_000.
 FULL_ALLOCATION_BP: Final = 10_000
@@ -45,6 +47,21 @@ class CategoryType(StrEnum):
     REFUND = "refund"
 
 
+class SystemCategory(StrEnum):
+    """Categories the app relies on, found by key so that renaming them is safe."""
+
+    SALARY = "salary"
+    BONUS = "bonus"
+    REFUND = "refund"
+    REIMBURSEMENT = "reimbursement"
+    ALLOWANCE_RECEIVED = "allowance_received"
+    ALLOWANCE_TRANSFER = "allowance_transfer"
+    ACCOUNT_TRANSFER = "account_transfer"
+    ENVELOPE_TRANSFER = "envelope_transfer"
+    CASH_WITHDRAWAL = "cash_withdrawal"
+    CARD_BILL = "card_bill"
+
+
 class TransactionType(StrEnum):
     INCOME = "income"
     EXPENSE = "expense"
@@ -52,6 +69,20 @@ class TransactionType(StrEnum):
     REFUND = "refund"
     CREDIT_CARD_SPEND = "credit_card_spend"
     CARD_SETTLEMENT = "card_settlement"
+
+
+CATEGORY_TYPE_FOR: Final = {
+    TransactionType.INCOME: CategoryType.INCOME,
+    TransactionType.REFUND: CategoryType.REFUND,
+    TransactionType.EXPENSE: CategoryType.EXPENSE,
+    TransactionType.CREDIT_CARD_SPEND: CategoryType.EXPENSE,
+    TransactionType.TRANSFER: CategoryType.TRANSFER,
+    TransactionType.CARD_SETTLEMENT: CategoryType.TRANSFER,
+}
+INFLOW_TYPES: Final = frozenset({TransactionType.INCOME, TransactionType.REFUND})
+SPENDING_TYPES: Final = frozenset({TransactionType.EXPENSE, TransactionType.CREDIT_CARD_SPEND})
+# Money moving between the user's own accounts: neither income nor spending.
+MOVEMENT_TYPES: Final = frozenset({TransactionType.TRANSFER, TransactionType.CARD_SETTLEMENT})
 
 
 class TransactionStatus(StrEnum):

@@ -23,6 +23,27 @@ The first launch creates and seeds the database. Data lives in
 `%LOCALAPPDATA%\PersonalPulse\`, never in this repository. The environment variables
 `PERSONALPULSE_DATA_DIR` and `PERSONALPULSE_DEMO=1` do the same as the two flags.
 
+## Finance shortcuts
+
+| Keys | Action |
+|---|---|
+| Ctrl+E, Ctrl+I, Ctrl+T | Add an expense, income or transfer |
+| Ctrl+F | Search transactions |
+| Ctrl+Z | Undo the last change made since launch |
+| Ctrl+S, Ctrl+Shift+S | In a dialog: save, or save and add another |
+| Esc | Close a dialog without saving |
+
+## How money is counted
+
+- **Income** is earned money only. Refunds, reimbursements and allowances are listed separately.
+- **Expenditure** includes credit card purchases on the day they are made. Paying the card
+  bill is a transfer, so it is not counted again. Refunds are not deducted.
+- **Transfers** between accounts or envelopes never change income or expenditure.
+- **Savings** is income less expenditure.
+- **Available balance** is the 3-account total plus cash, less what is owed on the card.
+- Every month opens with the previous month's closing balance. Enter the first one with
+  **Set opening balances** at the bottom of the finance dashboard.
+
 ## Test
 
 ```powershell

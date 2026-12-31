@@ -54,8 +54,13 @@ class Account(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(80), unique=True)
     account_type: Mapped[AccountType] = mapped_column(enum_type(AccountType, "account_type"))
     currency: Mapped[str] = mapped_column(String(3), default=CURRENCY_CODE)
-    opening_balance_minor: Mapped[Minor] = mapped_column(default=0)
-    opening_balance_date: Mapped[date | None]
+    opening_balance_minor: Mapped[Minor] = mapped_column(
+        default=0,
+        doc="Excludes envelopes, which have their own. Negative means owed on a credit card.",
+    )
+    opening_balance_date: Mapped[date | None] = mapped_column(
+        doc="Balances were true at the start of this day, for the account and its envelopes."
+    )
     include_in_total: Mapped[bool] = mapped_column(
         default=True, doc="Counts towards 'Total Balance in 3 Accounts'."
     )
@@ -92,6 +97,9 @@ class FinanceCategory(TimestampMixin, Base):
     id: Mapped[IntPk]
     name: Mapped[str] = mapped_column(String(80))
     category_type: Mapped[CategoryType] = mapped_column(enum_type(CategoryType, "category_type"))
+    system_key: Mapped[str | None] = mapped_column(
+        String(40), unique=True, index=True, doc="A SystemCategory value, if the app relies on it."
+    )
     parent_id: Mapped[int | None] = mapped_column(ForeignKey("finance_categories.id"), index=True)
     default_necessity: Mapped[Necessity] = mapped_column(
         enum_type(Necessity, "default_necessity"), default=Necessity.UNCLASSIFIED

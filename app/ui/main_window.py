@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -14,7 +17,9 @@ from PySide6.QtWidgets import (
 )
 
 from app.core.constants import APP_NAME
+from app.services.finance import FinanceServices
 from app.ui.navigation import NAVIGATION_ITEMS, NavigationItem, NavigationSidebar, Section
+from app.ui.pages.finance_page import FinancePage
 from app.ui.theme_manager import ThemeManager
 
 
@@ -43,19 +48,26 @@ class PlaceholderPage(QWidget):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, theme_manager: ThemeManager, *, demo_mode: bool = False) -> None:
+    def __init__(
+        self, theme_manager: ThemeManager, finance: FinanceServices, *, demo_mode: bool = False
+    ) -> None:
         super().__init__()
         self._theme_manager = theme_manager
         self.setWindowTitle(f"{APP_NAME} (Demo)" if demo_mode else APP_NAME)
         self.resize(1200, 760)
-        self.setMinimumSize(800, 520)
+        self.setMinimumSize(920, 560)
 
         self.sidebar = NavigationSidebar()
         self.pages = QStackedWidget()
         self.pages.setObjectName("pages")
-        self._page_indexes = {
-            item.section: self.pages.addWidget(PlaceholderPage(item)) for item in NAVIGATION_ITEMS
-        }
+        self._page_indexes: dict[Section, int] = {}
+        for item in NAVIGATION_ITEMS:
+            page: QWidget
+            if item.section is Section.FINANCE:
+                page = self.finance_page = FinancePage(item.title, finance, theme_manager)
+            else:
+                page = PlaceholderPage(item)
+            self._page_indexes[item.section] = self.pages.addWidget(page)
 
         central = QWidget()
         layout = QHBoxLayout(central)
@@ -70,6 +82,15 @@ class MainWindow(QMainWindow):
         theme_manager.theme_changed.connect(self._update_theme_button)
         self._update_theme_button()
         self.navigate_to(Section.OVERVIEW)
+        # On the window, so they work from every section.
+        for keys, action in (
+            ("Ctrl+E", self.finance_page.add_expense),
+            ("Ctrl+I", self.finance_page.add_income),
+            ("Ctrl+T", self.finance_page.add_transfer),
+            ("Ctrl+F", self.finance_page.show_search),
+            ("Ctrl+Z", self.finance_page.undo),
+        ):
+            QShortcut(QKeySequence(keys), self, lambda run=action: self._run_finance(run))
 
     @property
     def current_section(self) -> Section:
@@ -80,6 +101,10 @@ class MainWindow(QMainWindow):
         section = Section(section)
         self.pages.setCurrentIndex(self._page_indexes[section])
         self.sidebar.set_current(section)
+
+    def _run_finance(self, action: Callable[[], object]) -> None:
+        self.navigate_to(Section.FINANCE)
+        action()
 
     def _update_theme_button(self) -> None:
         self.sidebar.theme_button.setText(

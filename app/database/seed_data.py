@@ -6,6 +6,7 @@ not brought back. Within a run, rows that already exist are left exactly as they
 
 from __future__ import annotations
 
+from collections.abc import Container
 from typing import Any
 
 from sqlalchemy import select
@@ -20,6 +21,7 @@ from app.core.constants import (
     MetricDataType,
     Necessity,
     PreferredDirection,
+    SystemCategory,
 )
 from app.database.base import Base
 from app.models import (
@@ -32,7 +34,7 @@ from app.models import (
     HealthMetric,
 )
 
-SEED_VERSION = 1
+SEED_VERSION = 2
 SEED_VERSION_KEY = "seed_version"
 PRIMARY_ACCOUNT = "ICICI Bank"
 DEFAULT_PROFILE = "50/30/20"
@@ -69,6 +71,7 @@ CATEGORIES = [
     (CategoryType.INCOME, "Other Income", _UNCLASSIFIED),
     (CategoryType.REFUND, "Purchase Refund", _UNCLASSIFIED),
     (CategoryType.REFUND, "Reimbursement", _UNCLASSIFIED),
+    (CategoryType.REFUND, "Allowance", _UNCLASSIFIED),
     (CategoryType.TRANSFER, "Account Transfer", _UNCLASSIFIED),
     (CategoryType.TRANSFER, "Envelope Transfer", _UNCLASSIFIED),
     (CategoryType.TRANSFER, "Allowance", _UNCLASSIFIED),
@@ -96,6 +99,20 @@ CATEGORIES = [
     (CategoryType.EXPENSE, "Hand Expense", _UNCLASSIFIED),
     (CategoryType.EXPENSE, "Other Expense", _UNCLASSIFIED),
 ]
+
+# The migration that added keys gives the same ones to categories seeded before it.
+SYSTEM_KEYS = {
+    (CategoryType.INCOME, "Salary"): SystemCategory.SALARY,
+    (CategoryType.INCOME, "Bonus"): SystemCategory.BONUS,
+    (CategoryType.REFUND, "Purchase Refund"): SystemCategory.REFUND,
+    (CategoryType.REFUND, "Reimbursement"): SystemCategory.REIMBURSEMENT,
+    (CategoryType.REFUND, "Allowance"): SystemCategory.ALLOWANCE_RECEIVED,
+    (CategoryType.TRANSFER, "Allowance"): SystemCategory.ALLOWANCE_TRANSFER,
+    (CategoryType.TRANSFER, "Account Transfer"): SystemCategory.ACCOUNT_TRANSFER,
+    (CategoryType.TRANSFER, "Envelope Transfer"): SystemCategory.ENVELOPE_TRANSFER,
+    (CategoryType.TRANSFER, "Cash Withdrawal"): SystemCategory.CASH_WITHDRAWAL,
+    (CategoryType.TRANSFER, "Credit Card Bill"): SystemCategory.CARD_BILL,
+}
 
 WORKOUT_TYPES = ["Strength Training", "Cycling", "Yoga", "Running", "Walking", "Gym", "Other"]
 
@@ -241,10 +258,14 @@ def seed_defaults(session: Session) -> int:
         return 0
 
     seeder = _Seeder(session)
-    _seed_accounts(seeder)
-    _seed_categories(seeder)
-    _seed_allocation_profile(seeder)
-    _seed_health_metrics(seeder)
+    if marker is None:
+        _seed_accounts(seeder)
+        _seed_categories(seeder)
+        _seed_allocation_profile(seeder)
+        _seed_health_metrics(seeder)
+    else:
+        # Only what is new since version 1, so nothing the user removed comes back.
+        _seed_categories(seeder, only={(CategoryType.REFUND, "Allowance")})
 
     if marker is None:
         session.add(AppSetting(key=SEED_VERSION_KEY, value=SEED_VERSION))
@@ -273,12 +294,17 @@ def _seed_accounts(seeder: _Seeder) -> None:
                 )
 
 
-def _seed_categories(seeder: _Seeder) -> None:
+def _seed_categories(
+    seeder: _Seeder, only: Container[tuple[CategoryType, str]] | None = None
+) -> None:
     for order, (category_type, name, necessity) in enumerate(CATEGORIES):
+        if only is not None and (category_type, name) not in only:
+            continue
         seeder.ensure(
             FinanceCategory,
             {"category_type": category_type, "name": name},
             default_necessity=necessity,
+            system_key=SYSTEM_KEYS.get((category_type, name)),
             is_system=True,
             sort_order=order,
         )
