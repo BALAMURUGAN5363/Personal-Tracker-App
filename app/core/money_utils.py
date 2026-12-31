@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from app.core.constants import (
     CURRENCY_SYMBOL,
@@ -83,3 +83,29 @@ def format_inr(amount_minor: int | None, *, parentheses: bool = False) -> str:
     if amount_minor >= 0:
         return text
     return f"({text})" if parentheses else f"-{text}"
+
+
+def percent_of(part_minor: int, whole_minor: int) -> Decimal | None:
+    """``part`` as a percentage of ``whole`` to one decimal, or ``None`` if whole is zero."""
+    _require_minor(part_minor)
+    _require_minor(whole_minor)
+    if whole_minor == 0:
+        return None
+    return (Decimal(part_minor) * 100 / Decimal(whole_minor)).quantize(
+        Decimal("0.1"), rounding=ROUND_HALF_UP
+    )
+
+
+def format_percent(value: Decimal | None) -> str:
+    return NOT_AVAILABLE if value is None else f"{value}%"
+
+
+def format_compact(amount_minor: int) -> str:
+    """A short label for chart axes: ``₹ 950``, ``₹ 12.5K``, ``₹ 3L``, ``₹ 1.2Cr``."""
+    _require_minor(amount_minor)
+    rupees = Decimal(amount_minor) / MINOR_PER_MAJOR
+    for size, suffix in ((10_000_000, "Cr"), (100_000, "L"), (1_000, "K")):
+        if abs(rupees) >= size:
+            text = f"{rupees / size:.2f}".rstrip("0").rstrip(".")
+            return f"{CURRENCY_SYMBOL} {text}{suffix}"
+    return f"{CURRENCY_SYMBOL} {rupees.normalize():f}"

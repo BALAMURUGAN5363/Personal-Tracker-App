@@ -9,21 +9,15 @@ from PySide6.QtWidgets import QApplication, QLabel
 
 from app.config import AppConfig
 from app.main import main
+from app.services.finance import FinanceServices
 from app.ui.main_window import MainWindow
 from app.ui.navigation import NAVIGATION_ITEMS, Section
 from app.ui.theme_manager import Theme, ThemeManager
 
 
-@pytest.fixture(scope="session")
-def qt_app() -> QApplication:
-    app = QApplication.instance() or QApplication([])
-    assert isinstance(app, QApplication)
-    return app
-
-
 @pytest.fixture
-def window(qt_app: QApplication) -> Iterator[MainWindow]:
-    window = MainWindow(ThemeManager(qt_app))
+def window(qt_app: QApplication, finance: FinanceServices) -> Iterator[MainWindow]:
+    window = MainWindow(ThemeManager(qt_app), finance)
     window.show()
     yield window
     window.close()
