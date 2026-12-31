@@ -1,0 +1,76 @@
+/* PersonalPulse dark theme */
+
+* {
+    font-family: "Segoe UI", "Noto Sans", sans-serif;
+    font-size: 14px;
+}
+
+QMainWindow, QStackedWidget#pages {
+    background-color: #14171c;
+}
+
+QLabel {
+    color: #e8ebf0;
+    background-color: transparent;
+}
+
+QToolTip {
+    color: #e8ebf0;
+    background-color: #1e232b;
+    border: 1px solid #2d343f;
+    padding: 4px 6px;
+}
+
+/* Sidebar */
+QFrame#sidebar {
+    background-color: #1a1e25;
+    border: none;
+    border-right: 1px solid #2d343f;
+}
+
+QLabel#brand {
+    font-size: 19px;
+    font-weight: 700;
+    padding: 0 10px;
+}
+
+QPushButton#navButton, QPushButton#themeButton {
+    color: #a3adba;
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-align: left;
+}
+
+QPushButton#navButton:hover, QPushButton#themeButton:hover {
+    color: #e8ebf0;
+    background-color: #252b35;
+}
+
+QPushButton#navButton:checked {
+    color: #7fe0d3;
+    background-color: #17393a;
+    font-weight: 600;
+}
+
+QPushButton#navButton:focus, QPushButton#themeButton:focus {
+    border-color: #3fb8a9;
+}
+
+/* Pages */
+QLabel#pageTitle {
+    font-size: 26px;
+    font-weight: 700;
+}
+
+QFrame#card {
+    background-color: #1e232b;
+    border: 1px solid #2d343f;
+    border-radius: 12px;
+}
+
+QLabel#placeholderText {
+    color: #a3adba;
+    font-size: 15px;
+}

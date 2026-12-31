@@ -1,0 +1,1 @@
+"""PersonalPulse desktop application."""
