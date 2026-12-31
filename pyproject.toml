@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "personal-pulse"
+version = "0.1.0"
+description = "Offline-first desktop tracker for personal finance and health"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "PySide6>=6.8,<7",
+    "SQLAlchemy>=2.0.36,<2.1",
+    "alembic>=1.14,<2",
+    "pydantic>=2.10,<3",
+    "pandas>=2.2,<4",
+    "numpy>=2.0,<3",
+    "openpyxl>=3.1,<4",
+    "reportlab>=4.2,<6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3,<10"]
+
+[project.gui-scripts]
+personal-pulse = "app.main:main"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.setuptools.package-data]
+"app.ui" = ["styles/*.qss"]
+"app.database.migrations" = ["script.py.mako"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/database/migrations/versions/*" = ["E501"]
