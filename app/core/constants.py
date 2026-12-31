@@ -130,6 +130,36 @@ class Frequency(StrEnum):
     YEARLY = "yearly"
 
 
+class DueState(StrEnum):
+    """How a commitment stands in one month. Worked out, never stored."""
+
+    PAID = "paid"
+    PARTLY_PAID = "partly_paid"
+    DUE = "due"
+    OVERDUE = "overdue"
+    SKIPPED = "skipped"
+    NOT_DUE = "not_due"
+
+
+class BudgetStatus(StrEnum):
+    """How much of a budget is used: under 70%, 70-90%, 90-100%, over 100%."""
+
+    COMFORTABLE = "comfortable"
+    APPROACHING = "approaching"
+    NEAR_LIMIT = "near_limit"
+    OVERSPENT = "overspent"
+
+
+class WasteRule(StrEnum):
+    UNUSED_RECURRING = "unused_recurring"
+    REPEATED_SMALL = "repeated_small"
+    BUDGET_OVERSHOOT = "budget_overshoot"
+    IMPULSE_TAG = "impulse_tag"
+    DUPLICATE = "duplicate"
+    SPENDING_SPIKE = "spending_spike"
+    CONVENIENCE_FEE = "convenience_fee"
+
+
 class FinancialGoalType(StrEnum):
     SAVINGS = "savings"
     PURCHASE = "purchase"

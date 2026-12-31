@@ -13,6 +13,7 @@ from app.services.finance import FinanceServices
 from app.ui.main_window import MainWindow
 from app.ui.navigation import NAVIGATION_ITEMS, Section
 from app.ui.theme_manager import Theme, ThemeManager
+from tests.ui.windows import destroy
 
 
 @pytest.fixture
@@ -20,8 +21,7 @@ def window(qt_app: QApplication, finance: FinanceServices) -> Iterator[MainWindo
     window = MainWindow(ThemeManager(qt_app), finance)
     window.show()
     yield window
-    window.close()
-    window.deleteLater()
+    destroy(window)
 
 
 def test_sidebar_lists_the_five_sections() -> None:

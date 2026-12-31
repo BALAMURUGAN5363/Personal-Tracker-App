@@ -31,6 +31,7 @@ Notes = Annotated[
     Annotated[str, StringConstraints(strip_whitespace=True, max_length=2_000)] | None,
     BeforeValidator(blank_to_none),
 ]
+Tag = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=50)]
 
 
 # --- What the user enters -------------------------------------------------------------
@@ -55,6 +56,7 @@ class TransactionInput(Schema):
     status: TransactionStatus = TransactionStatus.COMPLETED
     repeats_monthly: bool = False
     notes: Notes = None
+    tags: tuple[Tag, ...] | None = Field(default=None, description="None leaves them as they are.")
 
     @model_validator(mode="after")
     def _check(self) -> Self:
@@ -73,6 +75,14 @@ class TransactionInput(Schema):
         ):
             raise ValueError("Only expenses can be classified")
         return self
+
+
+class TransactionLinks(Schema):
+    """What a payment is for. ``None`` means nothing of that kind."""
+
+    recurring_id: int | None = None
+    essential_need_id: int | None = None
+    goal_id: int | None = None
 
 
 class BulkEdit(Schema):
@@ -187,6 +197,7 @@ class TransactionRead(Schema):
     payment_method: PaymentMethod | None
     is_recurring: bool
     notes: str | None
+    tags: tuple[str, ...] = ()
     inflow_minor: int | None = None
     outflow_minor: int | None = None
     transfer_minor: int | None = None

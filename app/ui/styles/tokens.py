@@ -17,6 +17,19 @@ class Tokens:
     # The chart pair was checked for colour-blind separation on each surface.
     income: str
     spending: str
+    # Needs, wants and savings side by side, checked in the same way.
+    needs: str
+    wants: str
+    savings: str
+    # Text tones, always next to words that say the same.
+    good: str
+    info: str
+    warn: str
+    bad: str
+
+    @property
+    def tones(self) -> dict[str, str]:
+        return {"good": self.good, "info": self.info, "warn": self.warn, "bad": self.bad}
 
 
 DARK = Tokens(
@@ -29,6 +42,13 @@ DARK = Tokens(
     selection="#17393a",
     income="#338ced",
     spending="#e76624",
+    needs="#338ced",
+    wants="#e76624",
+    savings="#199e70",
+    good="#6fd3a0",
+    info="#7ab8f5",
+    warn="#f0bd5a",
+    bad="#ff8a8a",
 )
 
 LIGHT = Tokens(
@@ -41,4 +61,11 @@ LIGHT = Tokens(
     selection="#dcf1ee",
     income="#257de0",
     spending="#f47230",
+    needs="#257de0",
+    wants="#f47230",
+    savings="#1baf7a",
+    good="#0b6b41",
+    info="#1a5fae",
+    warn="#855400",
+    bad="#b3261e",
 )

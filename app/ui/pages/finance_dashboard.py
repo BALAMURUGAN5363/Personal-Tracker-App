@@ -197,7 +197,7 @@ class FinanceDashboard(QWidget):
         money("total", summary.total_balance_minor, as_of)
 
     def _show_accounts(self, data: DashboardData) -> None:
-        _clear(self.accounts_grid)
+        clear_grid(self.accounts_grid)
         for column, heading in enumerate(("", "Opening", "In", "Out", "Closing")):
             label = QLabel(heading)
             label.setObjectName("hint")
@@ -262,7 +262,7 @@ class FinanceDashboard(QWidget):
             self.accounts_grid.addWidget(label, row, column)
 
     def _show_credits(self, data: DashboardData) -> None:
-        _clear(self.credits_grid)
+        clear_grid(self.credits_grid)
         income = data.income
         rows: list[tuple[str, int | None]] = [
             ("Counted as income", None),
@@ -287,7 +287,7 @@ class FinanceDashboard(QWidget):
             self.credits_grid.addWidget(value, row, 1)
 
 
-def _clear(grid: QGridLayout) -> None:
+def clear_grid(grid: QGridLayout) -> None:
     while (item := grid.takeAt(0)) is not None:
         widget = item.widget()
         if widget is not None:

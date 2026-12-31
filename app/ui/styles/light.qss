@@ -212,3 +212,98 @@ QFrame#toast {
 QDialog {
     background-color: #f5f7f9;
 }
+
+/* Planning pages */
+QLabel[tone="good"] { color: #0b6b41; }
+QLabel[tone="info"] { color: #1a5fae; }
+QLabel[tone="warn"] { color: #855400; }
+QLabel[tone="bad"] { color: #b3261e; }
+
+QFrame#notice {
+    background-color: #ffffff;
+    border: 1px solid #dce1e7;
+    border-left: 3px solid #0f7f73;
+    border-radius: 6px;
+}
+
+QProgressBar {
+    background-color: #e3e8ed;
+    border: none;
+    border-radius: 4px;
+    min-height: 8px;
+    max-height: 8px;
+}
+
+QProgressBar::chunk { background-color: #0f7f73; border-radius: 4px; }
+QProgressBar[tone="good"]::chunk { background-color: #0b6b41; }
+QProgressBar[tone="info"]::chunk { background-color: #1a5fae; }
+QProgressBar[tone="warn"]::chunk { background-color: #855400; }
+QProgressBar[tone="bad"]::chunk { background-color: #b3261e; }
+
+QSlider::groove:horizontal {
+    background-color: #e3e8ed;
+    border-radius: 2px;
+    height: 4px;
+}
+
+QSlider::sub-page:horizontal {
+    background-color: #0f7f73;
+    border-radius: 2px;
+}
+
+QSlider::handle:horizontal {
+    background-color: #0f7f73;
+    border: 2px solid #ffffff;
+    border-radius: 8px;
+    width: 14px;
+    margin: -7px 0;
+}
+
+QSlider::handle:horizontal:focus { border-color: #1b2027; }
+
+QDoubleSpinBox {
+    color: #1b2027;
+    background-color: #ffffff;
+    border: 1px solid #dce1e7;
+    border-radius: 6px;
+    padding: 5px 8px;
+    min-height: 20px;
+}
+
+QDoubleSpinBox:focus { border-color: #0f7f73; }
+
+QCheckBox, QRadioButton { color: #1b2027; background-color: transparent; }
+
+QMenu {
+    color: #1b2027;
+    background-color: #ffffff;
+    border: 1px solid #dce1e7;
+}
+
+QMenu::item { padding: 6px 24px; }
+QMenu::item:selected { background-color: #dcf1ee; }
+
+QCheckBox::indicator, QRadioButton::indicator {
+    background-color: #ffffff;
+    border: 1px solid #8a94a1;
+    width: 14px;
+    height: 14px;
+}
+
+QCheckBox::indicator { border-radius: 4px; }
+QRadioButton::indicator { border-radius: 8px; }
+QCheckBox::indicator:checked {
+    background-color: #0f7f73;
+    border-color: #0f7f73;
+    image: url("@styles/check-light.svg");
+}
+
+QRadioButton::indicator:checked { border: 5px solid #0f7f73; width: 6px; height: 6px; }
+QCheckBox::indicator:focus, QRadioButton::indicator:focus { border-color: #0f7f73; }
+QRadioButton:disabled { color: #56616f; }
+
+QPushButton#primary:disabled {
+    color: #56616f;
+    background-color: #eef1f4;
+    border-color: #dce1e7;
+}

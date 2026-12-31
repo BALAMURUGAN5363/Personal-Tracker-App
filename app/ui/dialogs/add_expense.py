@@ -42,6 +42,9 @@ class AddExpenseDialog(EntryDialog):
             labels.options(labels.PAYMENT_METHOD), any_label="Not specified"
         )
 
+        self.tags = QLineEdit()
+        self.tags.setPlaceholderText("Separate with commas, such as: impulse, gift")
+
         self.form.addRow("Category", self.category)
         self.form.addRow("Description", self.title)
         self.form.addRow("Merchant", self.merchant)
@@ -50,6 +53,7 @@ class AddExpenseDialog(EntryDialog):
         self.form.addRow("Payment method", self.payment_method)
         self.form.addRow("Necessity", self.necessity)
         self.form.addRow("Justification", self.justification)
+        self.form.addRow("Tags", self.tags)
 
         self.category.currentIndexChanged.connect(self._suggest_necessity)
         # "activated" fires only for the user's own choices.
@@ -83,10 +87,12 @@ class AddExpenseDialog(EntryDialog):
         self.place.set_place(transaction.account_id, transaction.envelope_id)
         self.merchant.setText(transaction.merchant or "")
         self.payment_method.set_value(transaction.payment_method)
+        self.tags.setText(", ".join(transaction.tags))
 
     def _clear_for_next(self) -> None:
         super()._clear_for_next()
         self.merchant.clear()
+        self.tags.clear()
         self.justification.set_value(Justification.NEEDS_REVIEW)
         self._chose_necessity = False
         self._suggest_necessity()
@@ -105,5 +111,6 @@ class AddExpenseDialog(EntryDialog):
             payment_method=self.payment_method.value(),
             repeats_monthly=self.repeats.isChecked(),
             notes=self.notes.toPlainText(),
+            tags=tuple(tag for text in self.tags.text().split(",") if (tag := text.strip())),
             status=self._status(amount_minor),
         )

@@ -12,6 +12,13 @@ def set_negative(label: QLabel, negative: bool) -> None:
     label.style().polish(label)
 
 
+def set_tone(widget: QWidget, tone: str | None) -> None:
+    """Colour a label or bar as good, info, warn or bad. The text must say so as well."""
+    widget.setProperty("tone", tone or "")
+    widget.style().unpolish(widget)
+    widget.style().polish(widget)
+
+
 class SummaryCard(QFrame):
     def __init__(self, title: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)

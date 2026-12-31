@@ -34,6 +34,7 @@ from app.ui.pages import transaction_page
 from app.ui.pages.finance_page import FinancePage
 from app.ui.theme_manager import ThemeManager
 from tests.ledger import MARCH, Ledger
+from tests.ui.windows import destroy
 
 CTRL = Qt.KeyboardModifier.ControlModifier
 SHIFT = Qt.KeyboardModifier.ShiftModifier
@@ -46,8 +47,7 @@ def window(qt_app: QApplication, finance: FinanceServices) -> Iterator[MainWindo
     window.activateWindow()
     assert QTest.qWaitForWindowActive(window)
     yield window
-    window.close()
-    window.deleteLater()
+    destroy(window)
 
 
 @pytest.fixture

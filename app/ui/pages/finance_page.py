@@ -1,4 +1,4 @@
-"""The Finance section: its header, period picker, dashboard and transaction list."""
+"""The Finance section: its header, period and month pickers, reminders and six views."""
 
 from __future__ import annotations
 
@@ -6,9 +6,11 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import (
     QButtonGroup,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QSizePolicy,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -19,14 +21,20 @@ from app.core.exceptions import PersonalPulseError
 from app.schemas.finance import TransactionRead
 from app.services.finance import FinanceServices
 from app.ui.components.date_filter import DateFilter
+from app.ui.components.month_picker import MonthPicker
 from app.ui.components.toast import Toast
 from app.ui.dialogs.add_expense import AddExpenseDialog
 from app.ui.dialogs.add_income import AddIncomeDialog
 from app.ui.dialogs.add_transfer import AddTransferDialog
 from app.ui.dialogs.entry_dialog import EntryDialog
 from app.ui.dialogs.opening_balances import OpeningBalancesDialog
+from app.ui.labels import format_date
+from app.ui.pages.budget_page import BudgetPage
+from app.ui.pages.essential_needs_page import EssentialNeedsPage
 from app.ui.pages.finance_dashboard import FinanceDashboard
+from app.ui.pages.savings_goals_page import SavingsGoalsPage
 from app.ui.pages.transaction_page import TransactionPage
+from app.ui.pages.waste_page import WastePage
 from app.ui.theme_manager import ThemeManager
 
 
@@ -34,9 +42,16 @@ class FinancePage(QWidget):
     def __init__(self, title: str, services: FinanceServices, theme_manager: ThemeManager) -> None:
         super().__init__()
         self._services = services
+        tokens = theme_manager.theme.tokens
         self.date_filter = DateFilter()
-        self.dashboard = FinanceDashboard(services, theme_manager.theme.tokens)
+        self.month_picker = MonthPicker()
+        self.dashboard = FinanceDashboard(services, tokens)
         self.transactions = TransactionPage(services, self.date_filter.period())
+        self.essentials = EssentialNeedsPage(services, tokens)
+        self.budget = BudgetPage(services, tokens)
+        self.waste = WastePage(services, tokens)
+        self.goals = SavingsGoalsPage(services, tokens)
+        self._planning = (self.essentials, self.budget, self.waste, self.goals)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(32, 28, 24, 16)
@@ -67,6 +82,10 @@ class FinancePage(QWidget):
         views: tuple[tuple[str, QWidget], ...] = (
             ("Dashboard", self.dashboard),
             ("Transactions", self.transactions),
+            ("Essentials", self.essentials),
+            ("Budget", self.budget),
+            ("Waste", self.waste),
+            ("Goals", self.goals),
         )
         for index, (text, view) in enumerate(views):
             tab = QPushButton(text)
@@ -76,21 +95,49 @@ class FinancePage(QWidget):
             self.views.addWidget(view)
             bar.addWidget(tab)
         bar.addStretch(1)
-        bar.addWidget(self.date_filter)
         layout.addLayout(bar)
+        layout.addWidget(self._build_reminder())
+        pickers = QHBoxLayout()
+        pickers.addStretch(1)
+        pickers.addWidget(self.date_filter)
+        pickers.addWidget(self.month_picker)
+        layout.addLayout(pickers)
         layout.addWidget(self.views, stretch=1)
         self.toast = Toast(self)
 
         self._tabs.button(0).setChecked(True)
         self._tabs.idClicked.connect(self.show_view)
         self.date_filter.period_changed.connect(self.refresh)
+        self.month_picker.month_changed.connect(self.refresh)
+        for page in self._planning:
+            page.changed.connect(self._on_planning_changed)
+            page.failed.connect(self._on_failed)
+        self.waste.edit_requested.connect(self.edit_transaction)
         self.dashboard.opening_balances_requested.connect(self.edit_opening_balances)
         self.transactions.edit_requested.connect(self.edit_transaction)
         self.transactions.changed.connect(self._on_changed)
         self.toast.undo_requested.connect(self.undo)
-        theme_manager.theme_changed.connect(
-            lambda _name: self.dashboard.set_theme(theme_manager.theme.tokens)
-        )
+        theme_manager.theme_changed.connect(lambda _name: self._set_theme(theme_manager))
+        self._show_pickers()
+
+    def _build_reminder(self) -> QFrame:
+        self.reminder = QFrame()
+        self.reminder.setObjectName("notice")
+        layout = QHBoxLayout(self.reminder)
+        layout.setContentsMargins(12, 6, 8, 6)
+        self.reminder_text = QLabel()
+        self.reminder_text.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.reminder_button = QPushButton("View")
+        self.reminder_button.clicked.connect(self._show_due)
+        layout.addWidget(self.reminder_text, stretch=1)
+        layout.addWidget(self.reminder_button)
+        self.reminder.hide()
+        return self.reminder
+
+    def _set_theme(self, theme_manager: ThemeManager) -> None:
+        tokens = theme_manager.theme.tokens
+        for page in (self.dashboard, *self._planning):
+            page.set_theme(tokens)
 
     # --- Showing ----------------------------------------------------------------------
 
@@ -101,15 +148,45 @@ class FinancePage(QWidget):
     def show_view(self, index: int) -> None:
         self._tabs.button(index).setChecked(True)
         self.views.setCurrentIndex(index)
+        self._show_pickers()
         self.refresh()
 
     def refresh(self) -> None:
-        """Reload the view on screen. The other reloads when it is opened."""
-        period = self.date_filter.period()
-        if self.views.currentWidget() is self.dashboard:
-            self.dashboard.refresh(period)
+        """Reload the view on screen. The others reload when they are opened."""
+        view = self.views.currentWidget()
+        if view is self.essentials or view is self.budget:
+            view.refresh(self.month_picker.month())
+        elif view is self.goals:
+            self.goals.refresh()
         else:
-            self.transactions.refresh(period)
+            view.refresh(self.date_filter.period())
+        self._show_reminder()
+
+    def _show_pickers(self) -> None:
+        view = self.views.currentWidget()
+        self.month_picker.setVisible(view in (self.essentials, self.budget))
+        self.date_filter.setVisible(view in (self.dashboard, self.transactions, self.waste))
+
+    def _show_reminder(self) -> None:
+        found = self._services.recurring.reminders()
+        self.reminder.setVisible(bool(found))
+        if not found:
+            return
+        overdue = sum(item.is_overdue for item in found)
+        lines = [
+            f"{item.name}: {'was due' if item.is_overdue else 'due'} {format_date(item.due_on)}"
+            for item in found
+        ]
+        count = f"{len(found)} payment{'s' if len(found) != 1 else ''} to make"
+        if overdue:
+            count += f", {overdue} overdue"
+        self.reminder_text.setText(f"{count}.  {'; '.join(lines[:3])}")
+        self.reminder_text.setToolTip("\n".join(lines))
+        self._first_due = found[0].due_on
+
+    def _show_due(self) -> None:
+        self.month_picker.set_month(self._first_due)
+        self.show_view(self.views.indexOf(self.essentials))
 
     def show_search(self) -> None:
         self.show_view(self.views.indexOf(self.transactions))
@@ -118,6 +195,14 @@ class FinancePage(QWidget):
     def _on_changed(self, message: str) -> None:
         self.refresh()
         self.toast.show_message(message, can_undo=True)
+
+    def _on_planning_changed(self, message: str, can_undo: bool) -> None:
+        self.refresh()
+        self.toast.show_message(message, can_undo=can_undo)
+
+    def _on_failed(self, message: str) -> None:
+        self.refresh()
+        self.toast.show_message(message)
 
     # --- Adding and editing -----------------------------------------------------------
 
