@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import deque
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date
 from typing import Any
 
 from sqlalchemy.orm import Session, sessionmaker
@@ -20,6 +20,7 @@ from app.core.constants import (
     SystemCategory,
     TransactionType,
 )
+from app.core.date_utils import DateRange
 from app.core.exceptions import (
     ConfirmationRequiredError,
     NotFoundError,
@@ -27,8 +28,16 @@ from app.core.exceptions import (
     ValidationError,
 )
 from app.core.money_utils import format_inr
+from app.database.base import Base
 from app.database.session import session_scope
-from app.models import AuditLog, FinanceTransaction, RecurringTransaction
+from app.models import (
+    EssentialNeed,
+    FinanceTransaction,
+    FinancialGoal,
+    GoalContribution,
+    RecurringTransaction,
+)
+from app.repositories.commitment_repository import CommitmentRepository
 from app.repositories.finance_repository import FinanceRepository
 from app.schemas.finance import (
     AccountRead,
@@ -37,16 +46,22 @@ from app.schemas.finance import (
     OpeningBalance,
     TransactionFilter,
     TransactionInput,
+    TransactionLinks,
     TransactionPage,
     TransactionRead,
 )
+from app.services.finance.audit import Snapshot, record_audit
 
 UNDO_LIMIT = 50
 PAGE_SIZE = 100
-type Snapshot = dict[str, Any]
 
 _COLUMNS = [c.key for c in FinanceTransaction.__table__.columns if c.key != "updated_at"]
 _NOT_COMPARED = {"created_at"}
+_LINK_TARGETS: dict[str, type[Base]] = {
+    "recurring_id": RecurringTransaction,
+    "essential_need_id": EssentialNeed,
+    "goal_id": FinancialGoal,
+}
 
 
 @dataclass(slots=True)
@@ -111,7 +126,14 @@ class TransactionService:
                     "opening_balance_date": as_of,
                 }
                 if new != old:
-                    _audit(repo, AuditAction.UPDATE, target.__tablename__, target.id, old, new)
+                    record_audit(
+                        session,
+                        AuditAction.UPDATE,
+                        target.__tablename__,
+                        target.id,
+                        old,
+                        new,
+                    )
 
     # --- Reading ----------------------------------------------------------------------
 
@@ -140,15 +162,44 @@ class TransactionService:
                 transfer_minor=totals.transfer_minor,
             )
 
+    def payment_candidates(
+        self, link: str, period: DateRange, *, name: str = "", amount_minor: int = 0
+    ) -> list[TransactionRead]:
+        """Payments in ``period`` that could be what settled something, likeliest first.
+
+        ``link`` is a :class:`TransactionLinks` field. Payments that already have that link
+        are left out.
+        """
+        wanted = name.casefold()
+        with self._factory() as session:
+            rows = CommitmentRepository(session).outgoing_transactions(period)
+            free = [
+                row
+                for row in rows
+                if not (row.goal_payments if link == "goal_id" else getattr(row, link))
+            ]
+            free.sort(
+                key=lambda row: (
+                    wanted not in (row.title.casefold(), (row.merchant or "").casefold()),
+                    row.amount_minor != amount_minor,
+                )
+            )
+            return [_to_read(row) for row in free[:PAGE_SIZE]]
+
     # --- Writing ----------------------------------------------------------------------
 
-    def create(self, data: TransactionInput) -> TransactionRead:
+    def create(
+        self, data: TransactionInput, links: TransactionLinks | None = None
+    ) -> TransactionRead:
+        """Save an entry, optionally as the payment of a commitment, essential or goal."""
         with session_scope(self._factory) as session:
             repo = FinanceRepository(session)
-            data = _check_references(repo, data)
+            data = check_references(repo, data)
             step = _UndoStep(f"adding “{data.title}”")
             row = FinanceTransaction()
             _apply(repo, row, data, step)
+            if links is not None:
+                _set_links(repo, row, links.model_dump(exclude_none=True))
             repo.add(row)
             session.flush()
             _record(repo, step, AuditAction.CREATE, row.id, None, _snapshot(row))
@@ -161,13 +212,34 @@ class TransactionService:
         with session_scope(self._factory) as session:
             repo = FinanceRepository(session)
             row = _require(repo, transaction_id)
-            data = _check_references(repo, data)
+            data = check_references(repo, data)
             step = _UndoStep(f"editing “{row.title}”")
             before = _snapshot(row)
             _apply(repo, row, data, step)
+            _sync_goal_payment(row)
             session.flush()
             _record(repo, step, AuditAction.UPDATE, row.id, before, _snapshot(row))
             session.refresh(row)
+            result = _to_read(row)
+        self._undo.append(step)
+        return result
+
+    def relink(self, transaction_id: int, **links: int | None) -> TransactionRead:
+        """Change what an existing payment is for.
+
+        Takes :class:`TransactionLinks` fields. ``None`` removes a link, and links not
+        mentioned stay as they are.
+        """
+        with session_scope(self._factory) as session:
+            repo = FinanceRepository(session)
+            row = _require(repo, transaction_id)
+            if any(links.values()) and row.transaction_type in INFLOW_TYPES:
+                raise ValidationError("Money received cannot be a payment")
+            step = _UndoStep(f"changing what “{row.title}” paid for")
+            before = _snapshot(row)
+            _set_links(repo, row, links)
+            session.flush()
+            _record(repo, step, AuditAction.UPDATE, row.id, before, _snapshot(row))
             result = _to_read(row)
         self._undo.append(step)
         return result
@@ -302,6 +374,7 @@ def _to_read(row: FinanceTransaction, filters: TransactionFilter | None = None) 
         payment_method=row.payment_method,
         is_recurring=row.recurring_id is not None,
         notes=row.notes,
+        tags=tuple(sorted(tag.name for tag in row.tags)),
         inflow_minor=inflow,
         outflow_minor=outflow,
         transfer_minor=transfer,
@@ -340,7 +413,7 @@ def _check_category(
         )
 
 
-def _check_references(repo: FinanceRepository, data: TransactionInput) -> TransactionInput:
+def check_references(repo: FinanceRepository, data: TransactionInput) -> TransactionInput:
     """Check ids and account rules, and fill in the category of a card payment."""
     source = _check_place(repo, data.account_id, data.envelope_id)
     from_card = source is AccountType.CREDIT_CARD
@@ -391,12 +464,36 @@ def _check_place(repo: FinanceRepository, account_id: int, envelope_id: int | No
 def _apply(
     repo: FinanceRepository, row: FinanceTransaction, data: TransactionInput, step: _UndoStep
 ) -> None:
-    for name, value in data.model_dump(exclude={"repeats_monthly"}).items():
+    for name, value in data.model_dump(exclude={"repeats_monthly", "tags"}).items():
         setattr(row, name, value)
+    if data.tags is not None:
+        row.tags = repo.tags_named(data.tags)
     if not data.repeats_monthly:
         row.recurring_id = None
     elif row.recurring_id is None:
         row.recurring_id = _link_recurring(repo, data, step)
+
+
+def _set_links(repo: FinanceRepository, row: FinanceTransaction, links: dict[str, Any]) -> None:
+    for name, target in links.items():
+        if target is not None and repo.session.get(_LINK_TARGETS[name], target) is None:
+            raise NotFoundError("What this pays for no longer exists")
+        if name != "goal_id":
+            setattr(row, name, target)
+        elif target is None:
+            row.goal_payments = []
+        else:
+            row.goal_payments = [GoalContribution(goal_id=target)]
+            _sync_goal_payment(row)
+
+
+def _sync_goal_payment(row: FinanceTransaction) -> None:
+    """A payment towards a goal always has the date and amount of its transaction."""
+    if not row.amount_minor:
+        row.goal_payments = []
+    for payment in row.goal_payments:
+        payment.contribution_date = row.transaction_date
+        payment.amount_minor = row.amount_minor
 
 
 def _link_recurring(repo: FinanceRepository, data: TransactionInput, step: _UndoStep) -> int:
@@ -404,7 +501,7 @@ def _link_recurring(repo: FinanceRepository, data: TransactionInput, step: _Undo
     existing = repo.find_recurring(data.title, data.transaction_type, data.account_id)
     if existing is not None:
         return existing.id
-    copied = data.model_dump(exclude={"transaction_date", "status", "repeats_monthly"})
+    copied = data.model_dump(exclude={"transaction_date", "status", "repeats_monthly", "tags"})
     recurring = RecurringTransaction(
         **copied,
         frequency=Frequency.MONTHLY,
@@ -420,35 +517,8 @@ def _link_recurring(repo: FinanceRepository, data: TransactionInput, step: _Undo
 def _snapshot(row: FinanceTransaction) -> Snapshot:
     values = {name: getattr(row, name) for name in _COLUMNS}
     values["tags"] = sorted(tag.id for tag in row.tags)
+    values["goals"] = [payment.goal_id for payment in row.goal_payments]
     return values
-
-
-def _json(values: Snapshot | None) -> dict[str, Any] | None:
-    if values is None:
-        return None
-    return {
-        key: value.isoformat() if isinstance(value, (date, datetime)) else value
-        for key, value in values.items()
-    }
-
-
-def _audit(
-    repo: FinanceRepository,
-    action: AuditAction,
-    entity_type: str,
-    entity_id: int,
-    old: Snapshot | None,
-    new: Snapshot | None,
-) -> None:
-    repo.add(
-        AuditLog(
-            action=action,
-            entity_type=entity_type,
-            entity_id=str(entity_id),
-            old_values=_json(old),
-            new_values=_json(new),
-        )
-    )
 
 
 def _record(
@@ -460,7 +530,7 @@ def _record(
     after: Snapshot | None,
 ) -> None:
     step.changes.append(_Change(row_id, before, after))
-    _audit(repo, action, FinanceTransaction.__tablename__, row_id, before, after)
+    record_audit(repo.session, action, FinanceTransaction.__tablename__, row_id, before, after)
 
 
 def _comparable(values: Snapshot | None) -> Snapshot | None:
@@ -479,15 +549,22 @@ def _revert(repo: FinanceRepository, change: _Change) -> None:
         assert row is not None
         repo.delete(row)
     else:
+        # What it paid for may have been deleted since, which must not block the undo.
+        links = {name: change.before[name] for name in ("recurring_id", "essential_need_id")}
+        links["goal_id"] = next(iter(change.before["goals"]), None)
+        for name, target in links.items():
+            if target is not None and repo.session.get(_LINK_TARGETS[name], target) is None:
+                links[name] = None
         if row is None:
             row = FinanceTransaction()
-            repo.add(row)
         tag_ids = change.before["tags"]
         for name in _COLUMNS:
-            setattr(row, name, change.before[name])
+            setattr(row, name, links.get(name, change.before[name]))
+        repo.add(row)
         row.tags = repo.tags(tag_ids)
-    _audit(
-        repo,
+        _set_links(repo, row, links)
+    record_audit(
+        repo.session,
         AuditAction.RESTORE,
         FinanceTransaction.__tablename__,
         change.row_id,

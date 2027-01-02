@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 
 from sqlalchemy import (
+    JSON,
     CheckConstraint,
     Column,
     ForeignKey,
@@ -197,6 +198,9 @@ class EssentialNeed(TimestampMixin, Base):
         enum_type(Frequency, "frequency"), default=Frequency.MONTHLY
     )
     due_day: Mapped[int | None]
+    start_date: Mapped[date | None] = mapped_column(
+        doc="First due from here. Also fixes which months a quarterly or yearly need falls in."
+    )
     is_mandatory: Mapped[bool] = mapped_column(default=True)
     is_active: Mapped[bool] = mapped_column(default=True)
     notes: Mapped[str | None] = mapped_column(Text)
@@ -259,6 +263,10 @@ class FinanceTransaction(TimestampMixin, Base):
     to_envelope: Mapped[Envelope | None] = relationship(foreign_keys=[to_envelope_id])
     category: Mapped[FinanceCategory | None] = relationship()
     tags: Mapped[list[TransactionTag]] = relationship(secondary=transaction_tag_map)
+    goal_payments: Mapped[list[GoalContribution]] = relationship(
+        cascade="all, delete-orphan",
+        doc="At most one. Always has this transaction's date and amount.",
+    )
 
 
 class AllocationProfile(TimestampMixin, Base):
@@ -304,6 +312,9 @@ class AllocationRule(Base):
     name: Mapped[str] = mapped_column(String(80))
     bucket: Mapped[BudgetBucket | None] = mapped_column(enum_type(BudgetBucket, "bucket"))
     percent_bp: Mapped[int]
+    category_ids: Mapped[list[int] | None] = mapped_column(
+        JSON(none_as_null=True), doc="Spending in these categories counts against the slice."
+    )
     sort_order: Mapped[int] = mapped_column(default=0)
 
     profile: Mapped[AllocationProfile] = relationship(back_populates="rules")
@@ -332,6 +343,7 @@ class MonthlyBudget(TimestampMixin, Base):
     percent_bp: Mapped[int]
     income_minor: Mapped[Minor]
     allocated_minor: Mapped[Minor]
+    category_ids: Mapped[list[int] | None] = mapped_column(JSON(none_as_null=True))
     source_profile_id: Mapped[int | None] = mapped_column(
         ForeignKey("allocation_profiles.id", ondelete="SET NULL")
     )

@@ -138,6 +138,17 @@ class FinanceRepository:
             self.session.scalars(select(TransactionTag).where(TransactionTag.id.in_(tag_ids)))
         )
 
+    def tags_named(self, names: Iterable[str]) -> list[TransactionTag]:
+        """The tags with these names, creating any that are new."""
+        wanted = [name for name in dict.fromkeys(names) if name]
+        found = {
+            tag.name: tag
+            for tag in self.session.scalars(
+                select(TransactionTag).where(TransactionTag.name.in_(wanted))
+            )
+        }
+        return [found.get(name) or TransactionTag(name=name) for name in wanted]
+
     # --- Search -----------------------------------------------------------------------
 
     def search(self, filters: TransactionFilter, *, offset: int, limit: int) -> Sequence[_T]:
@@ -150,6 +161,7 @@ class FinanceRepository:
                 joinedload(_T.envelope),
                 joinedload(_T.to_envelope),
                 joinedload(_T.category),
+                selectinload(_T.tags),
             )
             .order_by(_T.transaction_date.desc(), _T.id.desc())
             .offset(offset)
@@ -189,6 +201,25 @@ class FinanceRepository:
         if end is not None:
             query = query.where(_T.transaction_date <= end)
         return [Flow(*row) for row in self.session.execute(query)]
+
+    def spending(self, period: DateRange) -> Sequence[_T]:
+        """Every expense and card purchase, oldest first."""
+        return self.session.scalars(
+            select(_T)
+            .where(*_spending_in(period))
+            .options(joinedload(_T.category), selectinload(_T.tags))
+            .order_by(_T.transaction_date, _T.id)
+        ).all()
+
+    def earned_income(self, period: DateRange) -> int:
+        total = self.session.scalar(
+            select(func.sum(_T.amount_minor)).where(
+                _COMPLETED,
+                _T.transaction_type == TransactionType.INCOME,
+                _T.transaction_date.between(period.start, period.end),
+            )
+        )
+        return total or 0
 
     def spending_by_class(self, period: DateRange) -> list[tuple[Necessity, Justification, int]]:
         keys = (_T.necessity, _T.justification)

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from datetime import date
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 
 from PySide6.QtCharts import (
     QAbstractSeries,
@@ -41,10 +42,13 @@ from PySide6.QtWidgets import (
 
 from app.core.money_utils import format_compact, format_inr, format_percent, percent_of
 from app.schemas.finance import PeriodPoint
+from app.schemas.planning import AnalysisRow
 from app.ui.labels import format_date
 from app.ui.styles.tokens import Tokens
 
 MAX_COLUMN_PX = 24
+# A month far outside this is drawn to the edge. Its tooltip and table row stay exact.
+PERCENT_LIMITS = (-100, 200)
 MAX_X_LABELS = 7
 CHART_HEIGHT = 230
 
@@ -168,6 +172,8 @@ class _PlotView(QChartView):
 class _PeriodChart(ChartCard):
     """Base for charts with time along the bottom and rupees up the side."""
 
+    _max_labels = MAX_X_LABELS
+
     def __init__(self, title: str, empty_text: str, tokens: Tokens) -> None:
         super().__init__(title, empty_text)
         self._tokens = tokens
@@ -208,7 +214,7 @@ class _PeriodChart(ChartCard):
         chart.addSeries(series)
         for axis, side in (
             (self._time_axis(), Qt.AlignmentFlag.AlignBottom),
-            (self._money_axis(highest), Qt.AlignmentFlag.AlignLeft),
+            (self._value_axis(highest), Qt.AlignmentFlag.AlignLeft),
         ):
             axis.setLabelsPosition(QCategoryAxis.AxisLabelsPosition.AxisLabelsPositionOnValue)
             axis.setLabelsFont(self._label_font())
@@ -235,14 +241,13 @@ class _PeriodChart(ChartCard):
         axis.setGridLineVisible(False)
         axis.setRange(-0.5, len(self._points) - 0.5)
         axis.setStartValue(-0.5)
-        step = -(-len(self._points) // MAX_X_LABELS)
+        step = -(-len(self._points) // self._max_labels)
         for index in range(0, len(self._points), step):
             day = self._points[index].start
             axis.append(f"{day.day} {day:%b}" if self._daily else f"{day:%b %y}", index)
         return axis
 
-    @staticmethod
-    def _money_axis(highest: int) -> QCategoryAxis:
+    def _value_axis(self, highest: int) -> QCategoryAxis:
         axis = QCategoryAxis()
         ticks = nice_ticks(highest)
         axis.setRange(0, ticks[-1])
@@ -298,6 +303,97 @@ class IncomeExpenseChart(_PeriodChart):
         return (
             f"{self._name(point.start)}\nIncome: {format_inr(point.income_minor)}\n"
             f"Expenses: {format_inr(point.expenditure_minor)}"
+        )
+
+
+class AllocationChart(_PeriodChart):
+    """Needs, wants and savings as a share of each month's income.
+
+    Savings can be negative, so the columns grow up and down from a zero line.
+    """
+
+    _max_labels = 12
+
+    def __init__(self, tokens: Tokens) -> None:
+        super().__init__("Needs, wants and savings by month", "No income in this year", tokens)
+        self._rows: Sequence[AnalysisRow] = []
+        self._keys = [_LegendKey(name) for name in ("Needs", "Wants", "Savings")]
+        for key in self._keys:
+            self._header.addWidget(key)
+            self._header.addSpacing(8)
+        self._bars: QBarSeries | None = None
+        self.view.resized = self._fit_columns
+
+    def set_rows(self, rows: Sequence[AnalysisRow]) -> None:
+        self._rows = [row for row in rows if row.month is not None]
+        self._points = [
+            PeriodPoint(start=row.month, income_minor=row.income_minor, expenditure_minor=0)
+            for row in self._rows
+            if row.month is not None
+        ]
+        self._draw()
+
+    def _draw(self) -> None:
+        colours = (self._tokens.needs, self._tokens.wants, self._tokens.savings)
+        for key, colour in zip(self._keys, colours, strict=True):
+            key.set_colour(colour)
+        super()._draw()
+        self._fit_columns()
+
+    def _percentages(self) -> list[list[Decimal]]:
+        low, high = PERCENT_LIMITS
+        return [
+            [min(max(value or Decimal(0), Decimal(low)), Decimal(high)) for value in values]
+            for values in (
+                [row.needs_percent for row in self._rows],
+                [row.wants_percent for row in self._rows],
+                [row.savings_percent for row in self._rows],
+            )
+        ]
+
+    def _highest(self) -> int:
+        """Not zero when any month has income, which is what makes a percentage."""
+        return 1 if any(row.income_minor for row in self._rows) else 0
+
+    def _value_axis(self, highest: int) -> QCategoryAxis:
+        values = [value for series in self._percentages() for value in series]
+        step = 25 if max(values) - min(values) <= 125 else 50
+        low = int((min([Decimal(0), *values]) / step).to_integral_value(ROUND_FLOOR)) * step
+        high = int((max([Decimal(0), *values]) / step).to_integral_value(ROUND_CEILING)) * step
+        axis = QCategoryAxis()
+        axis.setRange(low, high)
+        axis.setStartValue(low)
+        for tick in range(low, high + step, step):
+            axis.append(f"{tick}%", tick)
+        return axis
+
+    def _series(self) -> QBarSeries:
+        self._bars = QBarSeries()
+        colours = (self._tokens.needs, self._tokens.wants, self._tokens.savings)
+        for name, colour, values in zip(
+            ("Needs", "Wants", "Savings"), colours, self._percentages(), strict=True
+        ):
+            columns = QBarSet(name)
+            columns.setColor(QColor(colour))
+            columns.setPen(QPen(QColor(self._tokens.surface), 2))
+            columns.append([float(value) for value in values])
+            self._bars.append(columns)
+        return self._bars
+
+    def _fit_columns(self) -> None:
+        width = self.view.chart().plotArea().width()
+        if self._bars is not None and self._rows and width > 0:
+            slot = width / len(self._rows)
+            self._bars.setBarWidth(min(0.8, 3 * MAX_COLUMN_PX / slot))
+
+    def _describe(self, index: int) -> str:
+        row = self._rows[index]
+        assert row.month is not None
+        return (
+            f"{self._name(row.month)}\n"
+            f"Needs: {format_percent(row.needs_percent)}\n"
+            f"Wants: {format_percent(row.wants_percent)}\n"
+            f"Savings: {format_percent(row.savings_percent)}"
         )
 
 

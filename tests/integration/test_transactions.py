@@ -209,6 +209,7 @@ def test_undo_reverses_each_change_in_turn(
     with session_scope(factory) as session:
         row = session.get_one(FinanceTransaction, original.id)
         row.tags = [TransactionTag(name="impulse")]
+    original = transactions.get(original.id)
     changed = finance.expenses.prepare(
         account_id=ledger.card, amount_minor=1, spent_on=date(2026, 4, 1), title="Other"
     )

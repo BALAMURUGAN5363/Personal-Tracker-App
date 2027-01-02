@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from app.core.constants import (
     CURRENCY_SYMBOL,
+    FULL_ALLOCATION_BP,
     MAX_AMOUNT_MINOR,
     MINOR_PER_MAJOR,
     NOT_AVAILABLE,
@@ -94,6 +96,33 @@ def percent_of(part_minor: int, whole_minor: int) -> Decimal | None:
     return (Decimal(part_minor) * 100 / Decimal(whole_minor)).quantize(
         Decimal("0.1"), rounding=ROUND_HALF_UP
     )
+
+
+def ratio_of(part_minor: int, whole_minor: int) -> Decimal | None:
+    """``part / whole`` to two decimals, or ``None`` if whole is zero."""
+    _require_minor(part_minor)
+    _require_minor(whole_minor)
+    if whole_minor == 0:
+        return None
+    return (Decimal(part_minor) / Decimal(whole_minor)).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
+
+
+def split_by_bp(total_minor: int, shares_bp: Sequence[int]) -> list[int]:
+    """Split an amount by basis points without losing a paisa to rounding.
+
+    Leftover paise go to the shares that lost the largest fraction, so full shares always
+    add up to ``total_minor`` exactly.
+    """
+    _require_minor(total_minor)
+    exact = [total_minor * share for share in shares_bp]
+    parts = [value // FULL_ALLOCATION_BP for value in exact]
+    spare = sum(exact) // FULL_ALLOCATION_BP - sum(parts)
+    by_loss = sorted(range(len(exact)), key=lambda i: -(exact[i] % FULL_ALLOCATION_BP))
+    for index in by_loss[:spare]:
+        parts[index] += 1
+    return parts
 
 
 def format_percent(value: Decimal | None) -> str:

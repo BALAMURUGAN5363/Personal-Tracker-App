@@ -44,6 +44,37 @@ The first launch creates and seeds the database. Data lives in
 - Every month opens with the previous month's closing balance. Enter the first one with
   **Set opening balances** at the bottom of the finance dashboard.
 
+## Planning
+
+- **Essentials** holds the month's repeating commitments and planned essentials. Mark one
+  paid by recording the payment or by matching one already in your transactions. The payment
+  date decides which month it counts for. Unpaid items due within 5 days, and overdue ones,
+  show in a strip at the top of Finance.
+- **Essential coverage** is income divided by the active essentials that fall due that month.
+- **Budget** divides income by the active profile, which must total 100%. Once a month is
+  over, its split is stored and later profile changes cannot alter it. If income for a closed
+  month changes, you can choose to divide the new amount by the same percentages.
+- **50/30/20 analysis**: needs is what left the Family envelope, wants the Personal envelope,
+  and savings is income less both. A card bill counts when it is paid from one of them, and
+  card purchases are left out, so nothing is counted twice. This differs from **Savings** on
+  the dashboard, which counts card purchases on the day they are made.
+- **Waste** is confirmed when you mark an expense unwanted. Suspected waste comes from the
+  rules below and never includes anything you marked justified or unwanted.
+- **Goals** track savings, planned purchases and installment plans. An installment can be
+  recorded as an expense at the same time; both then change together.
+
+| Suspected waste | When |
+|---|---|
+| Unused repeat | A repeating, non-essential charge you have not marked justified |
+| Small spends | 5 or more of up to ₹300 at one payee in a month |
+| Over budget | The latest non-essential spending in an overspent share, up to the excess |
+| Impulse | Tagged `impulse` |
+| Duplicate | Same amount and payee within 3 days |
+| Spike | A category over 1.5 times its 3-month average, and at least ₹500 above it |
+| Fee | Convenience, platform, late and similar fees |
+
+The limits are in `WasteLimits` in `app/services/finance/waste_service.py`.
+
 ## Test
 
 ```powershell
