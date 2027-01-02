@@ -177,6 +177,12 @@ class HealthAnalyticsService:
             current=current, other=previous, change=change, change_percent=percent, is_better=better
         )
 
+    def last_entry(self, *, until: date) -> date | None:
+        """The latest day up to ``until`` with any entry at all."""
+        with self._factory() as session:
+            dates = HealthRepository(session).entry_dates()
+        return max((day for day in dates if day <= until), default=None)
+
     def logging_streak(self, *, today: date | None = None) -> Streak:
         """Days in a row with any entry at all."""
         with self._factory() as session:
@@ -215,10 +221,14 @@ class HealthAnalyticsService:
                     pairing=pairing,
                     days=len(pairs),
                     coefficient=coefficient,
-                    strength=_strength(coefficient, len(pairs)),
+                    strength=strength_text(coefficient, len(pairs)),
                 )
             )
         return found
+
+    def daily(self, metric_key: str, period: DateRange) -> dict[date, float]:
+        """The number logged on each day that has one. Empty for a metric that is gone."""
+        return dict(self._logged(metric_key, period))
 
     def _logged(self, metric_key: str, period: DateRange | None = None) -> Numbers:
         with self._factory() as session:
@@ -247,7 +257,7 @@ def correlation(pairs: list[tuple[float, float]]) -> Decimal | None:
     )
 
 
-def _strength(coefficient: Decimal | None, days: int) -> str:
+def strength_text(coefficient: Decimal | None, days: int) -> str:
     if coefficient is None:
         if days < MIN_CORRELATION_DAYS:
             return f"Needs {MIN_CORRELATION_DAYS} days with both, has {days}"

@@ -83,6 +83,32 @@ The first launch creates and seeds the database. Data lives in
 
 The limits are in `WasteLimits` in `app/services/finance/waste_service.py`.
 
+## Overview
+
+The first page shows this month's money beside today's health. Each figure comes from the page
+that owns it, so the two always agree.
+
+- **Pending payments** are unpaid essentials and commitments due by the end of the month, or
+  within 5 days, and last month's if still unpaid.
+- **Habits done** counts the active habits that reached their target for the current day, week
+  or month.
+- **Missing daily records** are the last 14 days without a health entry, not counting today.
+- **Insights** come from fixed rules, as *Warning*, *Needs review*, *Positive progress* or
+  *Information*. The limits are in `InsightLimits` in `app/services/insight_engine.py`.
+- **Possible links** put a day's spending beside that day's health over the last 90 days. They
+  do not show that one causes the other. Outside food means the **Dining Out** category.
+
+## How periods are compared
+
+Under Finance, **Compare** sets a month or quarter beside another one.
+
+- **% change** is `(current - previous) / previous * 100`. It is `N/A` when the earlier amount is
+  zero, and also when it is a deficit, where a percentage would point the wrong way.
+- **Average of the 3 months before** leaves out months before your first entry.
+- **Month-end spending** is an estimate: spending so far / days so far * days in the month. Early
+  in a month it is very rough. Entries dated ahead are not counted yet.
+- **Quarters** are calendar quarters, such as January to March.
+
 ## How health is counted
 
 - **One entry per day**, with only what you logged. Blank fields are never treated as zero.

@@ -226,6 +226,11 @@ class BudgetService:
         with self._factory() as session:
             return month_budget(session, month)
 
+    def peek(self, month: date) -> MonthBudget:
+        """Like :meth:`month`, without closing past months first. It changes nothing."""
+        with self._factory() as session:
+            return month_budget(session, month)
+
     def use_recorded_income(self, month: date) -> None:
         """Divide a closed month's income again after income was added or corrected.
 

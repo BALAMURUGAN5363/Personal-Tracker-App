@@ -19,6 +19,7 @@ from app.core.constants import (
     CategoryType,
     ChartType,
     MetricDataType,
+    MetricKey,
     Necessity,
     PreferredDirection,
     SystemCategory,
@@ -34,7 +35,7 @@ from app.models import (
     HealthMetric,
 )
 
-SEED_VERSION = 2
+SEED_VERSION = 3
 SEED_VERSION_KEY = "seed_version"
 PRIMARY_ACCOUNT = "ICICI Bank"
 DEFAULT_PROFILE = "50/30/20"
@@ -230,6 +231,13 @@ HEALTH_METRICS: list[dict[str, Any]] = [
         "max_value": 24,
         "preferred_direction": _LOWER,
     },
+    {
+        "metric_key": "meal_regularity",
+        "display_name": "Meal Regularity",
+        "category": "Nutrition",
+        "preferred_direction": _HIGHER,
+        **_RATING,
+    },
 ]
 
 
@@ -264,8 +272,10 @@ def seed_defaults(session: Session) -> int:
         _seed_allocation_profile(seeder)
         _seed_health_metrics(seeder)
     else:
-        # Only what is new since version 1, so nothing the user removed comes back.
-        _seed_categories(seeder, only={(CategoryType.REFUND, "Allowance")})
+        # Only what is new since that version, so nothing the user removed comes back.
+        if marker.value < 2:
+            _seed_categories(seeder, only={(CategoryType.REFUND, "Allowance")})
+        _seed_health_metrics(seeder, only={MetricKey.MEAL_REGULARITY})
 
     if marker is None:
         session.add(AppSetting(key=SEED_VERSION_KEY, value=SEED_VERSION))
@@ -331,8 +341,10 @@ def _seed_allocation_profile(seeder: _Seeder) -> None:
             )
 
 
-def _seed_health_metrics(seeder: _Seeder) -> None:
+def _seed_health_metrics(seeder: _Seeder, only: Container[str] | None = None) -> None:
     for order, metric in enumerate(HEALTH_METRICS):
+        if only is not None and metric["metric_key"] not in only:
+            continue
         values = {key: value for key, value in metric.items() if key != "metric_key"}
         seeder.ensure(
             HealthMetric,

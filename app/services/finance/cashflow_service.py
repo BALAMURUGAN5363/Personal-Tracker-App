@@ -146,6 +146,16 @@ class CashflowService:
                 ],
             )
 
+    def entry_span(self, until: date) -> DateRange | None:
+        """From the first entry to the last one up to ``until``, or ``None`` without any."""
+        with self._factory() as session:
+            return FinanceRepository(session).entry_span(until)
+
+    def daily_spending(self, period: DateRange, category: str | None = None) -> dict[date, int]:
+        """Spending on each day that has any, in one category if it is named."""
+        with self._factory() as session:
+            return FinanceRepository(session).daily_spending(period, category)
+
     def _account(self, account_id: int) -> AccountRead:
         for account in self._transactions.accounts():
             if account.id == account_id:

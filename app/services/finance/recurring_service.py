@@ -86,14 +86,15 @@ class RecurringService:
             remaining_minor=sum(item.remaining_minor for item in active),
         )
 
-    def reminders(self, *, today: date | None = None) -> list[Reminder]:
-        """Unpaid commitments and essentials that are overdue or due within a few days.
+    def reminders(self, *, today: date | None = None, until: date | None = None) -> list[Reminder]:
+        """Unpaid commitments and essentials that are overdue or due by ``until``.
 
+        ``until`` is a few days ahead unless given, and at most the end of next month.
         Last month's are included until something is paid, so a payment due on the 31st
         is not forgotten on the 1st.
         """
         today = today or date.today()
-        until = today + timedelta(days=REMIND_DAYS_AHEAD)
+        until = until or today + timedelta(days=REMIND_DAYS_AHEAD)
         months = [add_months(today.replace(day=1), offset) for offset in (-1, 0, 1)]
         found: dict[tuple[str, date], Reminder] = {}
         with self._factory() as session:

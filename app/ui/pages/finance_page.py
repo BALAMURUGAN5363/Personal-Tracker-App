@@ -1,6 +1,8 @@
-"""The Finance section: its header, period and month pickers, reminders and six views."""
+"""The Finance section: its header, period and month pickers, reminders and seven views."""
 
 from __future__ import annotations
+
+from datetime import date
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QShowEvent
@@ -32,6 +34,7 @@ from app.ui.labels import format_date
 from app.ui.pages.budget_page import BudgetPage
 from app.ui.pages.essential_needs_page import EssentialNeedsPage
 from app.ui.pages.finance_dashboard import FinanceDashboard
+from app.ui.pages.monthly_comparison_page import MonthlyComparisonPage
 from app.ui.pages.savings_goals_page import SavingsGoalsPage
 from app.ui.pages.transaction_page import TransactionPage
 from app.ui.pages.waste_page import WastePage
@@ -51,7 +54,8 @@ class FinancePage(QWidget):
         self.budget = BudgetPage(services, tokens)
         self.waste = WastePage(services, tokens)
         self.goals = SavingsGoalsPage(services, tokens)
-        self._planning = (self.essentials, self.budget, self.waste, self.goals)
+        self.comparison = MonthlyComparisonPage(services, tokens)
+        self._planning = (self.essentials, self.budget, self.waste, self.goals, self.comparison)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(32, 28, 24, 16)
@@ -86,6 +90,7 @@ class FinancePage(QWidget):
             ("Budget", self.budget),
             ("Waste", self.waste),
             ("Goals", self.goals),
+            ("Compare", self.comparison),
         )
         for index, (text, view) in enumerate(views):
             tab = QPushButton(text)
@@ -156,8 +161,8 @@ class FinancePage(QWidget):
         view = self.views.currentWidget()
         if view is self.essentials or view is self.budget:
             view.refresh(self.month_picker.month())
-        elif view is self.goals:
-            self.goals.refresh()
+        elif view is self.goals or view is self.comparison:
+            view.refresh()
         else:
             view.refresh(self.date_filter.period())
         self._show_reminder()
@@ -185,7 +190,11 @@ class FinancePage(QWidget):
         self._first_due = found[0].due_on
 
     def _show_due(self) -> None:
-        self.month_picker.set_month(self._first_due)
+        self.show_payments(self._first_due)
+
+    def show_payments(self, month: date) -> None:
+        """Open the essentials and commitments of the month containing ``month``."""
+        self.month_picker.set_month(month)
         self.show_view(self.views.indexOf(self.essentials))
 
     def show_search(self) -> None:
