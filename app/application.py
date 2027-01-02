@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import ctypes
 import logging
 import sys
 from types import TracebackType
 
 from PySide6.QtCore import QCoreApplication, QEvent
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from app.config import AppConfig
-from app.core.constants import APP_NAME
+from app.core.constants import APP_MUTEX, APP_NAME
 from app.core.exceptions import PersonalPulseError
 from app.core.logging_config import configure_logging
 from app.database.engine import initialize_database
@@ -20,9 +22,11 @@ from app.services.health import create_health_services
 from app.services.system import create_system_services
 from app.services.system.demo_data import add_demo_data
 from app.ui.main_window import MainWindow
-from app.ui.theme_manager import Theme, ThemeManager
+from app.ui.theme_manager import ICON_PATH, Theme, ThemeManager
 
 logger = logging.getLogger(__name__)
+_SEE_LOG = "The details are in the log file"
+_reporting = False
 
 
 def run(config: AppConfig, *, reset_pin: bool = False) -> int:
@@ -31,6 +35,8 @@ def run(config: AppConfig, *, reset_pin: bool = False) -> int:
     assert isinstance(qt_app, QApplication)
     qt_app.setApplicationName(APP_NAME)
     qt_app.setStyle("Fusion")
+    qt_app.setWindowIcon(QIcon(str(ICON_PATH)))
+    _announce_running()
 
     previous_hook = sys.excepthook
     sys.excepthook = _report_unexpected_error
@@ -60,10 +66,8 @@ def _run_window(
         config.ensure_directories()
         configure_logging(config.logs_dir)
         engine = initialize_database(config)
-    except (PersonalPulseError, OSError) as exc:
-        logger.exception("Startup failed")
-        QMessageBox.critical(None, APP_NAME, f"{APP_NAME} could not start.\n\n{exc}")
-        return 1, None
+    except Exception as exc:
+        return _startup_failed(config, exc), None
 
     try:
         factory = create_session_factory(engine)
@@ -92,18 +96,41 @@ def _run_window(
         themes.deleteLater()
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
         return code, restart[0] if restart else None
+    except Exception as exc:
+        return _startup_failed(config, exc), None
     finally:
         engine.dispose()
+
+
+def _announce_running() -> None:
+    """Let the installer see that the app is open. Windows forgets it when the app ends."""
+    if sys.platform == "win32":
+        ctypes.windll.kernel32.CreateMutexW(None, False, APP_MUTEX)
+
+
+def _startup_failed(config: AppConfig, error: Exception) -> int:
+    logger.error("Startup failed", exc_info=error)
+    known = isinstance(error, (PersonalPulseError, OSError))
+    reason = str(error) if known else f"{_SEE_LOG} in {config.logs_dir}."
+    QMessageBox.critical(None, APP_NAME, f"{APP_NAME} could not start.\n\n{reason}")
+    return 1
 
 
 def _report_unexpected_error(
     kind: type[BaseException], error: BaseException, traceback: TracebackType | None
 ) -> None:
     """Log an error raised while handling a click or key, and say that something failed."""
+    global _reporting
     logger.error("Unexpected error", exc_info=(kind, error, traceback))
-    if not issubclass(kind, KeyboardInterrupt):
+    # An error while drawing comes back with every redraw, also those behind the message.
+    if issubclass(kind, KeyboardInterrupt) or _reporting:
+        return
+    _reporting = True
+    try:
         QMessageBox.warning(
             None,
             APP_NAME,
-            f"Something went wrong, and your last action may not have been saved.\n\n{error}",
+            f"Something went wrong, and your last action may not have been saved.\n\n{_SEE_LOG}.",
         )
+    finally:
+        _reporting = False

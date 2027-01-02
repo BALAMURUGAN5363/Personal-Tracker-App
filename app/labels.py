@@ -275,8 +275,10 @@ def format_month(day: date) -> str:
     return f"{day:%B %Y}"
 
 
-def signed_inr(amount_minor: int) -> str:
-    return f"{'+' if amount_minor > 0 else ''}{format_inr(amount_minor)}"
+def signed_inr(amount_minor: int | None) -> str:
+    return (
+        f"{'+' if amount_minor is not None and amount_minor > 0 else ''}{format_inr(amount_minor)}"
+    )
 
 
 def signed_percent(value: Decimal | None) -> str:

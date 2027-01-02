@@ -27,10 +27,10 @@ class Change(Schema):
 
     name: str = Field(description="A Figure, or the name of a category.")
     current_minor: int
-    previous_minor: int
-    change_minor: int
+    previous_minor: int | None = Field(description="None for an average of no months.")
+    change_minor: int | None
     change_percent: Decimal | None = Field(
-        description="None when the earlier amount is zero, or negative as a deficit can be."
+        description="None when the earlier amount is missing, zero, or negative as in a deficit."
     )
     is_better: bool | None = Field(description="None when unchanged or neither is better.")
 

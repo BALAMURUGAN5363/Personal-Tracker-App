@@ -3,7 +3,21 @@
 Offline-first desktop app for tracking personal finance and health.
 Built with Python 3.12, PySide6, SQLAlchemy 2.0 and SQLite.
 
-## Setup (Windows)
+## Install
+
+Run `PersonalPulse-<version>-setup.exe` on 64-bit Windows 10 (version 1809 or later) or 11. The
+program goes to `C:\Program Files\PersonalPulse`, which needs an administrator. To make the
+installer yourself, see [Build for Windows](#build-for-windows).
+
+- Everything you record stays in `%LOCALAPPDATA%\PersonalPulse\`, separately for each Windows user.
+- To update, close the app and run the newer installer. Your data is kept and brought up to date
+  the next time the app starts.
+- Uninstalling also keeps your data. Delete the folder above if you want it gone.
+- The installer is not signed, so Windows may warn about an unknown publisher.
+
+## Set up for development
+
+Needs Python 3.12. On Windows:
 
 ```powershell
 py -3.12 -m venv .venv
@@ -11,7 +25,10 @@ py -3.12 -m venv .venv
 pip install -r requirements.txt
 ```
 
-## Run
+On Linux, use `python3.12 -m venv .venv` and `source .venv/bin/activate`. Without a desktop, Qt
+also needs `sudo apt-get install libegl1 libgl1 libxkbcommon0 libdbus-1-3`.
+
+## Run from the source
 
 ```powershell
 python -m app.main                      # your data
@@ -19,12 +36,15 @@ python -m app.main --demo               # separate demo database
 python -m app.main --data-dir C:\temp\pp  # any other folder
 ```
 
-The first launch creates and seeds the database. Data lives in
-`%LOCALAPPDATA%\PersonalPulse\`, never in this repository. The environment variables
-`PERSONALPULSE_DATA_DIR` and `PERSONALPULSE_DEMO=1` do the same as the two flags.
+The first launch creates and seeds the database. The source and the installed program use the same
+data folder, `%LOCALAPPDATA%\PersonalPulse\`, and nothing is ever written to this repository. Use
+`--demo` or `--data-dir` to try out changes. The environment variables `PERSONALPULSE_DATA_DIR`
+and `PERSONALPULSE_DEMO=1` do the same as the two flags.
 
 Demo mode can also be opened from **Settings**. Its database is separate and starts with made-up
 data. The app always opens with your own data unless started with `--demo`.
+
+If something goes wrong, the details are in `logs\personal_pulse.log` in the data folder.
 
 ## Finance shortcuts
 
@@ -186,8 +206,45 @@ you forget it, `python -m app.main --reset-pin` removes it and keeps your data.
 ## Test
 
 ```powershell
-pytest
+pytest                     # everything
+pytest tests/unit          # one part
+pip install pytest-xdist   # optional
+pytest -n 4                # four at a time
 ```
+
+| Folder | What it covers |
+|---|---|
+| `tests/unit` | Money, dates and rules, the layers of the code, and the packaging script |
+| `tests/database` | Upgrading every earlier schema, and databases that cannot be used |
+| `tests/integration` | Services on a real SQLite file, reports, imports and backups |
+| `tests/ui` | Every page, dialog and button, without showing a window |
+
+Tests use a temporary folder and never your data. Any error inside a click or a redraw fails the
+test that caused it.
+
+## Build for Windows
+
+On Windows, with the development setup above:
+
+```powershell
+python scripts/build_windows.py               # dist\PersonalPulse\PersonalPulse.exe
+python scripts/build_windows.py --installer   # also dist\installer\PersonalPulse-<version>-setup.exe
+```
+
+The installer needs [Inno Setup 6](https://jrsoftware.org/isdl.php). The script
+
+1. packs the app with PyInstaller, including the style sheets, the icon and the migrations,
+2. checks that no file is missing and that no database, log or workbook got in,
+3. runs the packaged program once in an empty folder: migrations, every page in both themes, every
+   kind of report, and a backup,
+4. runs `installer/personal_pulse.iss`.
+
+The version comes from `__version__` in `app/__init__.py`. Raise it for each release, and never
+change `AppId` in the installer script, because updates are recognised by it.
+
+On GitHub, the **Windows build** workflow does all this for each pull request and for `main`, then
+installs, updates and uninstalls the result with `scripts/check_installer.ps1`. The installer is
+attached to the run for download.
 
 ## Change the schema
 

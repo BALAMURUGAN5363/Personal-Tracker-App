@@ -8,6 +8,8 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
+from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import URL, Engine, create_engine, event
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import SQLAlchemyError
@@ -23,7 +25,8 @@ MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
 
 def create_sqlite_engine(database_path: Path) -> Engine:
     """Create an engine with foreign keys enforced and fully transactional DDL."""
-    engine = create_engine(URL.create("sqlite", database=str(database_path)))
+    # Errors end up in the log file, which must not hold anyone's amounts or notes.
+    engine = create_engine(URL.create("sqlite", database=str(database_path)), hide_parameters=True)
 
     @event.listens_for(engine, "connect")
     def _on_connect(dbapi_connection: sqlite3.Connection, _record: object) -> None:
@@ -41,12 +44,28 @@ def create_sqlite_engine(database_path: Path) -> Engine:
     return engine
 
 
+def known_revisions() -> set[str]:
+    """Every schema version that this version of the app can read."""
+    return {script.revision for script in ScriptDirectory(str(MIGRATIONS_DIR)).walk_revisions()}
+
+
 def run_migrations(engine: Engine) -> None:
-    """Upgrade the database to the newest schema."""
+    """Upgrade the database to the newest schema.
+
+    Raises ``DatabaseError`` without touching a database made by a newer version of the app.
+    """
     config = Config()
     # Config files treat % as special, and it is legal in Windows paths.
     config.set_main_option("script_location", str(MIGRATIONS_DIR).replace("%", "%%"))
     with engine.connect() as connection:
+        if not known_revisions().issuperset(
+            MigrationContext.configure(connection).get_current_heads()
+        ):
+            raise DatabaseError(
+                "Your data was last used with a newer version of the app. Install that version "
+                "or a later one to open it. Nothing was changed."
+            )
+        connection.rollback()  # Looking began a transaction, and the migrations need their own.
         config.attributes["connection"] = connection
         command.upgrade(config, "head")
 
@@ -59,6 +78,9 @@ def initialize_database(config: AppConfig) -> Engine:
         run_migrations(engine)
         with session_scope(create_session_factory(engine)) as session:
             created = seed_defaults(session)
+    except DatabaseError:
+        engine.dispose()
+        raise
     except (SQLAlchemyError, sqlite3.Error) as exc:
         engine.dispose()
         raise DatabaseError(f"Could not prepare the database at {config.database_path}") from exc

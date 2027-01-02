@@ -144,3 +144,16 @@ def test_goal_life_cycle(finance: FinanceServices) -> None:
     finance.savings.delete(later, confirmed=True)
     with pytest.raises(NotFoundError):
         _read(finance, later)
+
+
+def test_removing_a_noted_amount_has_to_be_confirmed(
+    finance: FinanceServices, ledger: Ledger
+) -> None:
+    goal_id = _goal(finance)
+    finance.savings.contribute(goal_id, 500, TODAY)
+    (noted,) = _read(finance, goal_id).contributions
+    with pytest.raises(ConfirmationRequiredError, match="₹ 5.00.*cannot be undone"):
+        finance.savings.remove_contribution(noted.id)
+    assert _read(finance, goal_id).saved_minor == 500
+    finance.savings.remove_contribution(noted.id, confirmed=True)
+    assert _read(finance, goal_id).contributions == []

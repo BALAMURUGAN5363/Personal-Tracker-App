@@ -211,12 +211,13 @@ class SavingsGoalsPage(PlanningPage[FinanceServices]):
         self._delete(self._services.savings.delete, goal.id, goal.name)
 
     def remove(self, contribution: ContributionRead | None) -> None:
-        if contribution is not None:
-            self._run(
-                lambda: self._services.savings.remove_contribution(contribution.id),
-                "Removed from the goal",
-                can_undo=contribution.transaction_id is not None,
-            )
+        if contribution is None:
+            return
+        remove = self._services.savings.remove_contribution
+        if contribution.transaction_id is None:
+            self._delete(remove, contribution.id, format_inr(contribution.amount_minor))
+        else:
+            self._run(lambda: remove(contribution.id), "Removed from the goal", can_undo=True)
 
     def open_contribution(self, goal: GoalRead) -> FormDialog:
         service, today = self._services.savings, date.today()

@@ -372,8 +372,9 @@ class BudgetPage(PlanningPage[FinanceServices]):
 
     def _delete_profile(self) -> None:
         if profile := self._current:
-            self._is_dirty = False
-            self._delete(self._services.budget.delete_profile, profile.id, profile.name)
+            was_dirty, self._is_dirty = self._is_dirty, False
+            if not self._delete(self._services.budget.delete_profile, profile.id, profile.name):
+                self._is_dirty = was_dirty
 
     def _use_recorded_income(self) -> None:
         self._run(

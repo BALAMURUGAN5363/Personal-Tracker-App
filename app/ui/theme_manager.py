@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QApplication
 from app.ui.styles.tokens import DARK, LIGHT, Tokens
 
 STYLES_DIR = Path(__file__).resolve().parent / "styles"
+ICON_PATH = STYLES_DIR.with_name("assets") / "personal_pulse.ico"
 
 
 class Theme(StrEnum):

@@ -6,7 +6,6 @@ purchases on the day they are made.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
@@ -106,6 +105,8 @@ class ComparisonService:
                     for back in range(1, AVERAGE_MONTHS + 1)
                 )
             now, then = _totals(repo, current), _totals(repo, span)
+        if not counted:
+            return _comparison(current, span, now, None, today, averaged=0)
         average = _Totals(
             {name: divide_minor(total, counted) or 0 for name, total in then.figures.items()},
             {name: divide_minor(total, counted) or 0 for name, total in then.categories.items()},
@@ -217,8 +218,8 @@ def _totals(repo: FinanceRepository, period: DateRange) -> _Totals:
     )
 
 
-def _change(name: str, now: int, then: int, *, higher_is_better: bool | None) -> Change:
-    difference = now - then
+def _change(name: str, now: int, then: int | None, *, higher_is_better: bool | None) -> Change:
+    difference = None if then is None else now - then
     better = None
     if difference and higher_is_better is not None:
         better = (difference > 0) is higher_is_better
@@ -228,7 +229,7 @@ def _change(name: str, now: int, then: int, *, higher_is_better: bool | None) ->
         previous_minor=then,
         change_minor=difference,
         # A percentage of a deficit would point the wrong way.
-        change_percent=percent_change(now, then) if then > 0 else None,
+        change_percent=percent_change(now, then) if then is not None and then > 0 else None,
         is_better=better,
     )
 
@@ -237,20 +238,28 @@ def _comparison(
     current: DateRange,
     previous: DateRange,
     now: _Totals,
-    then: _Totals,
+    then: _Totals | None,
     today: date | None,
     *,
     averaged: int | None = None,
 ) -> PeriodComparison:
-    def amounts(name: str, *sides: Mapping[str, int]) -> list[int]:
-        return [side.get(name, 0) for side in sides]
-
-    names = dict.fromkeys([*now.categories, *then.categories])
+    """``then`` is ``None`` when there is nothing to compare with."""
+    names = dict.fromkeys([*now.categories, *(then.categories if then else ())])
     categories = [
-        _change(name, *amounts(name, now.categories, then.categories), higher_is_better=False)
+        _change(
+            name,
+            now.categories.get(name, 0),
+            then.categories.get(name, 0) if then else None,
+            higher_is_better=False,
+        )
         for name in names
     ]
-    categories.sort(key=lambda c: (-abs(c.change_minor), c.name.casefold()))
+    categories.sort(
+        key=lambda c: (
+            -abs(c.current_minor if c.change_minor is None else c.change_minor),
+            c.name.casefold(),
+        )
+    )
     return PeriodComparison(
         current_start=current.start,
         current_end=current.end,
@@ -263,7 +272,7 @@ def _comparison(
             _change(
                 figure,
                 now.figures[figure],
-                then.figures[figure],
+                then.figures[figure] if then else None,
                 higher_is_better=(
                     # Essentials cost what they cost.
                     None if figure is Figure.ESSENTIAL else figure in _HIGHER_IS_BETTER

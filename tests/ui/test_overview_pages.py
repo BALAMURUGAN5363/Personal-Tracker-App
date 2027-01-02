@@ -114,6 +114,9 @@ def test_comparison_opens_empty_for_every_choice(window: MainWindow) -> None:
         page.against.set_value(choice)
         window.sidebar.theme_button.click()
         assert page.figures.cell(1, "% change") == "N/A"
+        # An average of no months is not an amount of zero.
+        nothing = "N/A" if choice == AVERAGE else "₹ 0.00"
+        assert page.figures.item(1, 2).text() == page.figures.cell(1, "Change") == nothing
         assert page.quarter.isVisible() is page.other_quarter.isVisible() is (choice == QUARTER)
         assert page.other_month.isVisible() is (choice == MONTH)
     assert page.heatmap.is_empty and page.weekdays.is_empty and page.year_chart.is_empty

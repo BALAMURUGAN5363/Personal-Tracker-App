@@ -12,3 +12,6 @@ matplotlib>=3.9,<4
 # Development
 pytest>=8.3,<10
 pypdf>=5,<7
+
+# Windows build (scripts/build_windows.py)
+pyinstaller>=6.11,<7
