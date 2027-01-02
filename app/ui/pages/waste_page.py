@@ -5,11 +5,11 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QGridLayout, QLabel
 
+from app import labels
 from app.core.date_utils import DateRange
 from app.core.money_utils import format_inr, format_percent
 from app.schemas.planning import WasteItem, WasteReport
 from app.services.finance import FinanceServices
-from app.ui import labels
 from app.ui.components.record_table import RecordTable, TableColumn
 from app.ui.components.summary_card import set_tone
 from app.ui.pages.finance_dashboard import clear_grid

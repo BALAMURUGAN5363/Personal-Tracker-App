@@ -6,12 +6,12 @@ from decimal import Decimal, InvalidOperation
 
 from PySide6.QtWidgets import QLineEdit, QWidget
 
+from app import labels
 from app.core.constants import NUMERIC_TYPES, MetricDataType, PreferredDirection
 from app.core.exceptions import ValidationError
 from app.schemas.common import validated
 from app.schemas.health import CHARTS_FOR, MetricInput, MetricRead
 from app.services.health import HealthServices
-from app.ui import labels
 from app.ui.components.inputs import ChoiceBox
 from app.ui.dialogs.form_dialog import FormDialog
 

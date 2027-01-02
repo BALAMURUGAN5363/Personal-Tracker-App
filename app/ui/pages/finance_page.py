@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 
 from app.core.constants import INFLOW_TYPES, MOVEMENT_TYPES
 from app.core.exceptions import PersonalPulseError
+from app.labels import format_date
 from app.schemas.finance import TransactionRead
 from app.services.finance import FinanceServices
 from app.ui.components.date_filter import DateFilter
@@ -30,7 +31,6 @@ from app.ui.dialogs.add_income import AddIncomeDialog
 from app.ui.dialogs.add_transfer import AddTransferDialog
 from app.ui.dialogs.entry_dialog import EntryDialog
 from app.ui.dialogs.opening_balances import OpeningBalancesDialog
-from app.ui.labels import format_date
 from app.ui.pages.budget_page import BudgetPage
 from app.ui.pages.essential_needs_page import EssentialNeedsPage
 from app.ui.pages.finance_dashboard import FinanceDashboard

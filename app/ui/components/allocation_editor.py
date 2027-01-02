@@ -19,13 +19,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app import labels
 from app.core.constants import FULL_ALLOCATION_BP, BudgetBucket
 from app.core.money_utils import format_inr
 from app.schemas.common import validated
 from app.schemas.finance import CategoryRead
 from app.schemas.planning import SliceInput, SliceRead
 from app.services.finance.budget_service import BudgetService
-from app.ui import labels
 from app.ui.components.summary_card import set_tone
 
 _HEADINGS = ("Name", "Share of income", "", "Amount", "Counts", "")

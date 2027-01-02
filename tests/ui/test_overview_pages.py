@@ -10,6 +10,7 @@ from app.schemas.health import HabitInput, HealthEntryInput
 from app.schemas.planning import EssentialInput
 from app.services.finance import FinanceServices
 from app.services.health import HealthServices
+from app.services.system import SystemServices
 from app.ui.components.spending_heatmap import describe, strength
 from app.ui.main_window import MainWindow
 from app.ui.navigation import Section
@@ -23,9 +24,9 @@ COMPARE = 6
 
 @pytest.fixture
 def window(
-    qt_app: QApplication, finance: FinanceServices, health: HealthServices
+    qt_app: QApplication, finance: FinanceServices, health: HealthServices, system: SystemServices
 ) -> Iterator[MainWindow]:
-    window = MainWindow(ThemeManager(qt_app), finance, health)
+    window = MainWindow(ThemeManager(qt_app), finance, health, system)
     window.show()
     yield window
     destroy(window)

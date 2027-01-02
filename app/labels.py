@@ -3,16 +3,20 @@
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 
 from app.core.constants import (
     NOT_AVAILABLE,
+    AuditAction,
+    BackupKind,
     BudgetBucket,
     BudgetStatus,
     ChartType,
     DueState,
+    ExportFormat,
+    ExportStatus,
     FinancialGoalType,
     Frequency,
     GoalMeasure,
@@ -20,6 +24,7 @@ from app.core.constants import (
     GoalStatus,
     HealthGoalState,
     HealthGoalType,
+    ImportKind,
     InsightArea,
     InsightLevel,
     Justification,
@@ -28,6 +33,8 @@ from app.core.constants import (
     PaymentMethod,
     PreferredDirection,
     Priority,
+    ReportKind,
+    RowState,
     TransactionType,
     WasteRule,
 )
@@ -184,6 +191,38 @@ FIGURE = {
     Figure.NON_ESSENTIAL: "Non-essential",
     Figure.UNWANTED: "Unwanted",
 }
+REPORT_KIND = {ReportKind.FINANCE: "Finance report", ReportKind.HEALTH: "Health report"}
+EXPORT_FORMAT = {
+    ExportFormat.XLSX: "Excel workbook",
+    ExportFormat.PDF: "PDF",
+    ExportFormat.CSV: "CSV",
+}
+EXPORT_STATUS = {ExportStatus.SUCCESS: "Saved", ExportStatus.FAILED: "Failed"}
+IMPORT_KIND = {
+    ImportKind.FINANCE_DATASHEET: "Monthly finance workbook",
+    ImportKind.HEALTH_DATASHEET: "Health workbook",
+    ImportKind.FINANCE_TABLE: "Other finance table",
+    ImportKind.HEALTH_TABLE: "Other health table",
+}
+ROW_STATE = {
+    RowState.NEW: "New",
+    RowState.ERROR: "Problem",
+    RowState.DUPLICATE: "Already saved",
+    RowState.IGNORED: "Left out",
+}
+ROW_TONE = {RowState.NEW: "good", RowState.ERROR: "bad", RowState.DUPLICATE: "info"}
+BACKUP_KIND = {
+    BackupKind.AUTOMATIC: "Automatic",
+    BackupKind.MANUAL: "Made by you",
+    BackupKind.BEFORE_RESTORE: "Before a restore",
+    BackupKind.BEFORE_IMPORT: "Before an import",
+}
+AUDIT_ACTION = {
+    AuditAction.CREATE: "Added",
+    AuditAction.UPDATE: "Changed",
+    AuditAction.DELETE: "Deleted",
+    AuditAction.RESTORE: "Restored",
+}
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 # The style sheets colour these; the words always say the same thing.
 DUE_TONE = {
@@ -212,6 +251,24 @@ def options[E: StrEnum](labels: dict[E, str]) -> list[tuple[str, E]]:
 
 def format_date(day: date) -> str:
     return f"{day.day:02d} {day:%b %Y}"
+
+
+def format_moment(moment: datetime) -> str:
+    return f"{format_date(moment.date())}, {moment:%H:%M}"
+
+
+def format_size(size_bytes: int | None) -> str:
+    if size_bytes is None:
+        return ""
+    if size_bytes < 1_000_000:
+        return f"{max(1, round(size_bytes / 1_000))} KB"
+    return f"{size_bytes / 1_000_000:.1f} MB"
+
+
+def humanize(name: str) -> str:
+    """A stored name such as ``finance_transactions`` or ``amount_minor`` in words."""
+    words = re.sub(r"_(minor|bp|id)$", "", name).replace("_", " ")
+    return words[:1].upper() + words[1:]
 
 
 def format_month(day: date) -> str:

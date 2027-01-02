@@ -11,10 +11,10 @@ from PySide6.QtWidgets import QButtonGroup, QLabel, QRadioButton, QVBoxLayout, Q
 
 from app.core.exceptions import ValidationError
 from app.core.money_utils import format_inr
+from app.labels import format_date
 from app.schemas.finance import AccountRead, TransactionRead
 from app.ui.components.inputs import AmountEdit, ChoiceBox, DateEdit, PlacePicker
 from app.ui.dialogs.form_dialog import FormDialog, required_amount
-from app.ui.labels import format_date
 
 
 class PaymentMode(StrEnum):

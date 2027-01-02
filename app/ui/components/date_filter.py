@@ -6,8 +6,8 @@ from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
 from app.core.date_utils import DatePreset, DateRange, resolve_preset
+from app.labels import format_date
 from app.ui.components.inputs import ChoiceBox, DateEdit
-from app.ui.labels import format_date
 
 
 class DateFilter(QWidget):

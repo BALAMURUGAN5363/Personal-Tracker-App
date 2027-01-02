@@ -279,3 +279,35 @@ class ExportFormat(StrEnum):
 class ExportStatus(StrEnum):
     SUCCESS = "success"
     FAILED = "failed"
+
+
+class ReportKind(StrEnum):
+    FINANCE = "finance"
+    HEALTH = "health"
+
+
+class ImportKind(StrEnum):
+    """What a file holds and how it is laid out."""
+
+    FINANCE_DATASHEET = "finance_datasheet"
+    HEALTH_DATASHEET = "health_datasheet"
+    FINANCE_TABLE = "finance_table"
+    HEALTH_TABLE = "health_table"
+
+
+class RowState(StrEnum):
+    """What importing would do with one row of a file."""
+
+    NEW = "new"
+    DUPLICATE = "duplicate"
+    ERROR = "error"
+    IGNORED = "ignored"
+
+
+class BackupKind(StrEnum):
+    """Why a backup was made. Stored in its file name."""
+
+    AUTOMATIC = "automatic"
+    MANUAL = "manual"
+    BEFORE_RESTORE = "before_restore"
+    BEFORE_IMPORT = "before_import"

@@ -15,12 +15,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app import labels
 from app.core.constants import FinancialGoalType, GoalStatus
 from app.core.date_utils import DateRange
 from app.core.money_utils import format_inr, format_percent
 from app.schemas.planning import ContributionRead, GoalRead
 from app.services.finance import FinanceServices
-from app.ui import labels
 from app.ui.components.record_table import RecordTable, TableColumn
 from app.ui.components.summary_card import set_tone
 from app.ui.dialogs.form_dialog import FormDialog

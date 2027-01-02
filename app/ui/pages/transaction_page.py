@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app import labels
 from app.core.constants import CATEGORY_TYPE_FOR, CategoryType
 from app.core.date_utils import DateRange
 from app.core.exceptions import ConfirmationRequiredError, PersonalPulseError
@@ -22,7 +23,6 @@ from app.core.money_utils import format_inr
 from app.schemas.common import validated
 from app.schemas.finance import BulkEdit, TransactionFilter
 from app.services.finance import FinanceServices
-from app.ui import labels
 from app.ui.components.confirmation_dialog import confirm
 from app.ui.components.data_table import TransactionTable, TransactionTableModel
 from app.ui.components.inputs import AmountEdit, ChoiceBox, PlacePicker

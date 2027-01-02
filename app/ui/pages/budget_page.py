@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
 )
 
+from app import labels
 from app.core.constants import CURRENCY_SYMBOL, NOT_AVAILABLE, BudgetBucket
 from app.core.exceptions import PersonalPulseError
 from app.core.money_utils import format_inr, format_percent
@@ -30,7 +31,6 @@ from app.schemas.planning import (
     SliceRead,
 )
 from app.services.finance import FinanceServices
-from app.ui import labels
 from app.ui.components.allocation_editor import AllocationEditor
 from app.ui.components.chart_widget import AllocationChart
 from app.ui.components.confirmation_dialog import confirm

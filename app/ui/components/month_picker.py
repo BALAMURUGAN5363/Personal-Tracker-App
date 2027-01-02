@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QWidget
 
 from app.core.date_utils import add_months, quarter_range
-from app.ui.labels import format_month
+from app.labels import format_month
 
 
 class MonthPicker(QWidget):

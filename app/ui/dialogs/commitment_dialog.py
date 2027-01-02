@@ -6,13 +6,13 @@ from datetime import date
 
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLineEdit, QWidget
 
+from app import labels
 from app.core.constants import MOVEMENT_TYPES, TransactionStatus
 from app.core.exceptions import ValidationError
 from app.schemas.common import validated
 from app.schemas.finance import TransactionInput
 from app.schemas.planning import CommitmentInput, CommitmentRead
 from app.services.finance import FinanceServices
-from app.ui import labels
 from app.ui.components.inputs import AmountEdit, ChoiceBox, DateEdit, PlacePicker
 from app.ui.dialogs.essential_dialog import due_day_applies, due_day_choices
 from app.ui.dialogs.form_dialog import FormDialog

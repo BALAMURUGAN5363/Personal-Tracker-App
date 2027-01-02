@@ -42,9 +42,9 @@ from PySide6.QtWidgets import (
 )
 
 from app.core.money_utils import format_compact, format_inr, format_percent, percent_of
+from app.labels import format_date
 from app.schemas.finance import PeriodPoint
 from app.schemas.planning import AnalysisRow
-from app.ui.labels import format_date
 from app.ui.styles.tokens import Tokens
 
 MAX_COLUMN_PX = 24

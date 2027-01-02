@@ -23,24 +23,9 @@ class Section(StrEnum):
 class NavigationItem:
     section: Section
     title: str
-    description: str
 
 
-NAVIGATION_ITEMS = (
-    NavigationItem(
-        Section.OVERVIEW, "Overview", "Your month and your day at a glance will appear here."
-    ),
-    NavigationItem(
-        Section.FINANCE, "Finance", "Accounts, income, spending and budgets will appear here."
-    ),
-    NavigationItem(
-        Section.HEALTH, "Health", "Daily entries, habits and health trends will appear here."
-    ),
-    NavigationItem(Section.REPORTS, "Reports", "PDF, Excel and CSV exports will appear here."),
-    NavigationItem(
-        Section.SETTINGS, "Settings", "Preferences, backups and security will appear here."
-    ),
-)
+NAVIGATION_ITEMS = tuple(NavigationItem(section, section.value.capitalize()) for section in Section)
 
 
 class NavigationSidebar(QFrame):

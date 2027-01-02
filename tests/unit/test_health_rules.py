@@ -8,6 +8,7 @@ import pytest
 from app.core.constants import ChartType, GoalPeriod, HealthGoalType, MetricDataType
 from app.core.date_utils import DateRange, parse_time, previous_period, year_earlier
 from app.core.exceptions import ValidationError
+from app.labels import format_number
 from app.schemas.common import validated
 from app.schemas.health import HabitInput, HealthGoalInput, MetricInput, Streak
 from app.services.health.analytics_service import correlation
@@ -15,7 +16,6 @@ from app.services.health.entry_service import sleep_hours
 from app.services.health.periods import period_number, streak_of
 from app.services.health.values import average_of, share_of
 from app.ui.components.health_charts import axis_ticks
-from app.ui.labels import format_number
 
 
 @pytest.mark.parametrize(

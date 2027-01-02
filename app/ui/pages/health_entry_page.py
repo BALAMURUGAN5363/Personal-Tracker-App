@@ -8,11 +8,11 @@ from PySide6.QtWidgets import QAbstractItemView, QHBoxLayout, QVBoxLayout
 
 from app.core.constants import MetricDataType, MetricKey
 from app.core.date_utils import DateRange
+from app.labels import count, format_date, metric_title, metric_value
 from app.schemas.health import HealthEntryRead, MetricRead
 from app.services.health import HealthServices
 from app.ui.components.record_table import RecordTable, TableColumn
 from app.ui.dialogs.add_health_entry import AddHealthEntryDialog
-from app.ui.labels import count, format_date, metric_title, metric_value
 from app.ui.pages.planning_page import PlanningPage, button
 from app.ui.styles.tokens import Tokens
 

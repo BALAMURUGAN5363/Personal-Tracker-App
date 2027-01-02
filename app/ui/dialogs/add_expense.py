@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QLabel, QLineEdit, QWidget
 
+from app import labels
 from app.core.constants import AccountType, Justification, Necessity, PaymentMethod
 from app.schemas.finance import TransactionInput, TransactionRead
 from app.services.finance import FinanceServices
-from app.ui import labels
 from app.ui.components.inputs import ChoiceBox, PlacePicker
 from app.ui.dialogs.entry_dialog import EntryDialog
 

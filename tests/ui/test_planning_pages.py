@@ -18,6 +18,7 @@ from app.core.constants import (
 from app.schemas.planning import CommitmentInput, EssentialInput, GoalInput
 from app.services.finance import FinanceServices
 from app.services.health import HealthServices
+from app.services.system import SystemServices
 from app.ui.main_window import MainWindow
 from app.ui.navigation import Section
 from app.ui.pages import budget_page, planning_page
@@ -31,10 +32,10 @@ DASHBOARD, TRANSACTIONS, ESSENTIALS, BUDGET, WASTE, GOALS = range(6)
 
 @pytest.fixture
 def page(
-    qt_app: QApplication, finance: FinanceServices, health: HealthServices
+    qt_app: QApplication, finance: FinanceServices, health: HealthServices, system: SystemServices
 ) -> Iterator[FinancePage]:
     """The Finance section, showing March 2026."""
-    window = MainWindow(ThemeManager(qt_app), finance, health)
+    window = MainWindow(ThemeManager(qt_app), finance, health, system)
     window.show()
     window.navigate_to(Section.FINANCE)
     window.finance_page.date_filter.set_custom(MARCH)
@@ -429,6 +430,6 @@ def test_an_installment_is_recorded_as_an_expense(
 
 
 def test_table_states_have_words(page: FinancePage) -> None:
-    from app.ui import labels
+    from app import labels
 
     assert set(labels.DUE_STATE) == set(DueState)

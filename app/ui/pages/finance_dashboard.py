@@ -19,11 +19,11 @@ from PySide6.QtWidgets import (
 from app.core.constants import AccountType
 from app.core.date_utils import DateRange
 from app.core.money_utils import format_inr, format_percent
+from app.labels import format_date
 from app.schemas.finance import AccountBalance, DashboardData, EnvelopeBalance
 from app.services.finance import FinanceServices
 from app.ui.components.chart_widget import BarListChart, IncomeExpenseChart, SpendingTrendChart
 from app.ui.components.summary_card import SummaryCard, set_negative
-from app.ui.labels import format_date
 from app.ui.styles.tokens import Tokens
 
 CARD_COLUMNS = 3

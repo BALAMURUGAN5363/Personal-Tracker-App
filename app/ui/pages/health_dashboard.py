@@ -11,12 +11,12 @@ from PySide6.QtWidgets import QGridLayout
 from app.core.constants import MetricKey
 from app.core.date_utils import DateRange
 from app.core.money_utils import format_percent
+from app.labels import PERIOD_UNIT, count, format_date, format_number
 from app.schemas.health import HabitConsistency, HealthSummary, MetricRead
 from app.services.health import HealthServices
 from app.ui.components.chart_widget import BarRow
 from app.ui.components.health_charts import MetricTrendChart, ShareBars
 from app.ui.components.summary_card import SummaryCard
-from app.ui.labels import PERIOD_UNIT, count, format_date, format_number
 from app.ui.pages.planning_page import CARD_COLUMNS, PlanningPage
 from app.ui.styles.tokens import Tokens
 

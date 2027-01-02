@@ -15,6 +15,7 @@ from app.database.engine import create_sqlite_engine, initialize_database
 from app.database.session import create_session_factory
 from app.services.finance import FinanceServices, create_finance_services
 from app.services.health import HealthServices, create_health_services
+from app.services.system import SystemServices, create_system_services
 from tests.ledger import Ledger
 
 if TYPE_CHECKING:
@@ -77,6 +78,13 @@ def finance(factory: sessionmaker[Session]) -> FinanceServices:
 @pytest.fixture
 def health(factory: sessionmaker[Session]) -> HealthServices:
     return create_health_services(factory)
+
+
+@pytest.fixture
+def system(
+    config: AppConfig, engine: Engine, finance: FinanceServices, health: HealthServices
+) -> SystemServices:
+    return create_system_services(config, engine, finance, health)
 
 
 @pytest.fixture

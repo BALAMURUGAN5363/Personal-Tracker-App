@@ -23,7 +23,7 @@ def record_audit(
     session: Session,
     action: AuditAction,
     entity_type: str,
-    entity_id: int,
+    entity_id: int | str,
     old: Snapshot | None,
     new: Snapshot | None,
 ) -> None:

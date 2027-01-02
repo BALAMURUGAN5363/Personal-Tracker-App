@@ -11,6 +11,7 @@ from app.config import AppConfig
 from app.main import main
 from app.services.finance import FinanceServices
 from app.services.health import HealthServices
+from app.services.system import SystemServices
 from app.ui.main_window import MainWindow
 from app.ui.navigation import NAVIGATION_ITEMS, Section
 from app.ui.theme_manager import Theme, ThemeManager
@@ -19,9 +20,9 @@ from tests.ui.windows import destroy
 
 @pytest.fixture
 def window(
-    qt_app: QApplication, finance: FinanceServices, health: HealthServices
+    qt_app: QApplication, finance: FinanceServices, health: HealthServices, system: SystemServices
 ) -> Iterator[MainWindow]:
-    window = MainWindow(ThemeManager(qt_app), finance, health)
+    window = MainWindow(ThemeManager(qt_app), finance, health, system)
     window.show()
     yield window
     destroy(window)
