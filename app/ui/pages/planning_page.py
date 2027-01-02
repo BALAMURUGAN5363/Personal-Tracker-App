@@ -1,4 +1,4 @@
-"""What the essentials, budget, waste and goals pages have in common."""
+"""What the finance planning pages and the health pages have in common."""
 
 from __future__ import annotations
 
@@ -17,7 +17,6 @@ from PySide6.QtWidgets import (
 )
 
 from app.core.exceptions import ConfirmationRequiredError, PersonalPulseError
-from app.services.finance import FinanceServices
 from app.ui.components.confirmation_dialog import confirm
 from app.ui.components.summary_card import SummaryCard
 from app.ui.dialogs.form_dialog import FormDialog
@@ -26,14 +25,14 @@ from app.ui.styles.tokens import Tokens
 CARD_COLUMNS = 3
 
 
-class PlanningPage(QWidget):
-    """A scrolling column of cards. Subclasses fill ``content``."""
+class PlanningPage[S](QWidget):
+    """A scrolling column of cards, working with services ``S``. Subclasses fill ``content``."""
 
     # The message to show, and whether Ctrl+Z can reverse the change.
     changed = Signal(str, bool)
     failed = Signal(str)
 
-    def __init__(self, services: FinanceServices, tokens: Tokens) -> None:
+    def __init__(self, services: S, tokens: Tokens) -> None:
         super().__init__()
         self._services = services
         self._tokens = tokens

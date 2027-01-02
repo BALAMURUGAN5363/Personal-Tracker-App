@@ -1,4 +1,4 @@
-"""The period picker shared by every finance view."""
+"""The period picker shared by the finance and health views."""
 
 from __future__ import annotations
 

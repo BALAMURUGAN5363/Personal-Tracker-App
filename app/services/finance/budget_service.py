@@ -42,7 +42,7 @@ from app.schemas.planning import (
     SliceInput,
     SliceRead,
 )
-from app.services.finance.audit import Snapshot, record_audit
+from app.services.audit import Snapshot, record_audit
 
 _NEEDS, _WANTS, _SAVINGS = BudgetBucket.NEEDS, BudgetBucket.WANTS, BudgetBucket.SAVINGS
 DEFAULT_TARGET_BP: Mapping[BudgetBucket, int] = {_NEEDS: 5_000, _WANTS: 3_000, _SAVINGS: 2_000}

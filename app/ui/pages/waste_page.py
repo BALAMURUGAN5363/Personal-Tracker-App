@@ -29,7 +29,7 @@ def _rules(item: WasteItem) -> str:
     return f"Suspected: {', '.join(labels.WASTE_RULE[flag.rule] for flag in item.flags)}"
 
 
-class WastePage(PlanningPage):
+class WastePage(PlanningPage[FinanceServices]):
     edit_requested = Signal(int)
 
     def __init__(self, services: FinanceServices, tokens: Tokens) -> None:

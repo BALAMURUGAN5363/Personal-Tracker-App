@@ -16,7 +16,7 @@ from app.repositories.commitment_repository import CommitmentRepository
 from app.repositories.finance_repository import FinanceRepository
 from app.schemas.finance import TransactionLinks, TransactionRead
 from app.schemas.planning import DueStanding, EssentialInput, EssentialRead, EssentialsMonth
-from app.services.finance.audit import column_values, record_audit
+from app.services.audit import column_values, record_audit
 from app.services.finance.expense_service import ExpenseService
 from app.services.finance.schedule import due_dates, standing
 from app.services.finance.transaction_service import TransactionService

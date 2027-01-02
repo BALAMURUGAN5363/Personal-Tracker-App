@@ -53,7 +53,7 @@ def _state_tone(standing: DueStanding) -> str | None:
     return labels.DUE_TONE.get(standing.state)
 
 
-class EssentialNeedsPage(PlanningPage):
+class EssentialNeedsPage(PlanningPage[FinanceServices]):
     def __init__(self, services: FinanceServices, tokens: Tokens) -> None:
         super().__init__(services, tokens)
         self._month = date.today().replace(day=1)
