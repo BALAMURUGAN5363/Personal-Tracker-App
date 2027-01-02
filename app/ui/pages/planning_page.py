@@ -116,15 +116,16 @@ class PlanningPage[S](QWidget):
         except PersonalPulseError as exc:
             self.failed.emit(str(exc))
 
-    def _delete(self, action: Callable[..., None], record_id: int, name: str) -> None:
-        """Run a delete that asks for confirmation first."""
+    def _delete(self, action: Callable[..., None], record_id: int, name: str) -> bool:
+        """Run a delete that asks for confirmation first. Returns whether it was done."""
         try:
             action(record_id)
         except ConfirmationRequiredError as question:
             if confirm(self, str(question), "Delete"):
-                self._run(lambda: action(record_id, confirmed=True), f"Deleted “{name}”")
+                return self._run(lambda: action(record_id, confirmed=True), f"Deleted “{name}”")
         except PersonalPulseError as exc:
             self.failed.emit(str(exc))
+        return False
 
 
 def button(text: str, action: Callable[[], object], *, primary: bool = False) -> QPushButton:

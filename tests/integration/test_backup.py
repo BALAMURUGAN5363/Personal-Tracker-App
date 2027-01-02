@@ -16,6 +16,7 @@ from app.core.constants import AuditAction, BackupKind
 from app.core.exceptions import (
     BackupError,
     ConfirmationRequiredError,
+    DatabaseError,
     PinError,
     ValidationError,
 )
@@ -203,8 +204,17 @@ def test_a_bad_backup_is_refused_before_anything_changes(
     assert len(system.backups.backups()) == before
 
 
+@pytest.mark.parametrize(
+    "problem",
+    [
+        sqlite3.OperationalError("disk full"),
+        DatabaseError("Migration would leave rows pointing at missing records"),
+        RuntimeError("nobody thought of this"),
+    ],
+    ids=["database", "migration", "unexpected"],
+)
 def test_a_restore_that_fails_half_way_puts_the_data_back(
-    system: SystemServices, ledger: Ledger, monkeypatch: pytest.MonkeyPatch
+    system: SystemServices, ledger: Ledger, monkeypatch: pytest.MonkeyPatch, problem: Exception
 ) -> None:
     empty = system.backups.create()
     ledger.spend(1_000, title="Mine")
@@ -213,7 +223,7 @@ def test_a_restore_that_fails_half_way_puts_the_data_back(
     def fails_once(engine: object) -> None:
         calls.append(engine)
         if len(calls) == 1:
-            raise sqlite3.OperationalError("disk full")
+            raise problem
         real(engine)  # type: ignore[arg-type]
 
     monkeypatch.setattr(backup_service, "run_migrations", fails_once)

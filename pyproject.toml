@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "personal-pulse"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Offline-first desktop tracker for personal finance and health"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -22,15 +22,19 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.3,<10", "pypdf>=5,<7"]
+build = ["pyinstaller>=6.11,<7"]
 
 [project.gui-scripts]
 personal-pulse = "app.main:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "app.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["app*"]
 
 [tool.setuptools.package-data]
-"app.ui" = ["styles/*.qss", "styles/*.svg"]
+"app.ui" = ["styles/*.qss", "styles/*.svg", "assets/*.ico", "assets/*.svg"]
 "app.database.migrations" = ["script.py.mako"]
 
 [tool.pytest.ini_options]

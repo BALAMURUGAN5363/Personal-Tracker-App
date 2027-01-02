@@ -301,6 +301,21 @@ def test_switching_profile_asks_before_losing_changes(
     assert view.profile_name.text() == "Other"
 
 
+def test_keeping_a_profile_keeps_its_unsaved_changes(
+    page: FinancePage, finance: FinanceServices, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    other = finance.budget.create_profile(finance.budget.template("Other"))
+    page.show_view(BUDGET)
+    view = page.budget
+    view.profile.set_value(other)
+    view.profile_name.setText("Renamed")
+    view.editor.rows[0].slider.setValue(35)
+    _agree(monkeypatch, planning_page, False)
+    view.delete_button.click()
+    page.refresh()
+    assert view.profile_name.text() == "Renamed" and view.editor.rows[0].percent_bp == 3_500
+
+
 def test_a_slice_follows_an_envelope_or_categories(page: FinancePage, ledger: Ledger) -> None:
     page.show_view(BUDGET)
     row = page.budget.editor.rows[0]
@@ -401,9 +416,12 @@ def test_goal_from_start_to_finish(
     assert finance.transactions.search().total_count == 0  # Saving is not an expense.
     card.history_button.click()
     card.table.selectRow(0)
+    questions = _agree(monkeypatch, planning_page, False, True, True)
+    card.remove_button.click()
+    assert "cannot be undone" in questions[0]
+    assert view.goal_cards[0].percent.text() == "20.0%"
     card.remove_button.click()
     assert view.goal_cards[0].percent.text() == "0.0%"
-    _agree(monkeypatch, planning_page, True)
     view.delete_goal(view.goal_cards[0].goal)
     assert view.goal_cards == []
 

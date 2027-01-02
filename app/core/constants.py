@@ -9,6 +9,8 @@ from enum import StrEnum
 from typing import Final
 
 APP_NAME: Final = "PersonalPulse"
+# The installer looks for this to see whether the app is open (installer/personal_pulse.iss).
+APP_MUTEX: Final = "PersonalPulseIsRunning"
 DATABASE_FILENAME: Final = "personal_tracker.db"
 CURRENCY_CODE: Final = "INR"
 CURRENCY_SYMBOL: Final = "₹"

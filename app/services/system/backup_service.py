@@ -15,14 +15,12 @@ from contextlib import closing
 from datetime import date, datetime
 from pathlib import Path
 
-from alembic.script import ScriptDirectory
 from sqlalchemy import Engine
-from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import AppConfig
 from app.core.constants import BackupKind
 from app.core.exceptions import BackupError, ConfirmationRequiredError
-from app.database.engine import MIGRATIONS_DIR, run_migrations
+from app.database.engine import known_revisions, run_migrations
 from app.database.seed_data import seed_defaults
 from app.database.session import create_session_factory, session_scope
 from app.repositories.settings_repository import SettingsRepository
@@ -145,6 +143,7 @@ class BackupService:
                 try:
                     backup.path.unlink()
                     removed.append(backup.path)
+                    logger.info("Old backup removed: %s", backup.path.name)
                 except OSError:
                     logger.warning("Could not delete the old backup %s", backup.path.name)
         return removed
@@ -158,6 +157,7 @@ class BackupService:
             path.unlink()
         except OSError as exc:
             raise BackupError(f"The backup could not be deleted: {exc}") from exc
+        logger.info("Backup deleted: %s", path.name)
 
     # --- Restoring --------------------------------------------------------------------
 
@@ -187,16 +187,18 @@ class BackupService:
             self._replace_with(path, lock)
             progress(90, "Checking")
             check_integrity(self._config.database_path)
-        except (BackupError, SQLAlchemyError, sqlite3.Error, OSError) as exc:
+        except Exception as exc:  # Whatever it was, the data must not stay half replaced.
             logger.exception("Restore failed, so the earlier data is put back")
             try:
                 self._replace_with(safety.path, lock)
-            except (SQLAlchemyError, sqlite3.Error, OSError) as worse:
+            except Exception as worse:
+                logger.exception("The earlier data could not be put back")
                 raise BackupError(
                     f"The restore failed, and the earlier data could not be put back. It is "
                     f"safe in {safety.path}"
                 ) from worse
             raise BackupError(f"Nothing was changed, because the restore failed: {exc}") from exc
+        logger.info("Restored %s", path.name)
         progress(100, "Done")
         return RestoreResult(restored=path, safety_backup=safety.path)
 
@@ -257,8 +259,7 @@ def check_backup(path: Path) -> None:
         if not tables >= _REQUIRED_TABLES:
             raise BackupError(f"{path.name} is not a PersonalPulse backup")
         versions = [row[0] for row in database.execute("SELECT version_num FROM alembic_version")]
-    known = {script.revision for script in ScriptDirectory(str(MIGRATIONS_DIR)).walk_revisions()}
-    if len(versions) != 1 or versions[0] not in known:
+    if len(versions) != 1 or versions[0] not in known_revisions():
         raise BackupError(f"{path.name} was made by a newer version of the app")
 
 

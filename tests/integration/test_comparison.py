@@ -288,3 +288,14 @@ def test_leap_february(finance: FinanceServices, ledger: Ledger) -> None:
     pace = finance.comparison.month_to_date(today=date(2028, 2, 29))
     assert pace.days_in_month == month_range(date(2028, 2, 1)).days == 29
     assert pace.projected_minor == 2_900
+
+
+def test_an_average_of_no_months_is_not_zero(finance: FinanceServices, ledger: Ledger) -> None:
+    ledger.spend(30_000, on=MARCH.start, category_id=ledger.category("Groceries"))
+    result = finance.comparison.month_vs_average(MARCH.start, today=MAY_10)
+    assert result.averaged_months == 0
+    for change in (*result.figures, *result.categories):
+        assert (change.previous_minor, change.change_minor) == (None, None)
+        assert (change.change_percent, change.is_better) == (None, None)
+    assert result.figure(Figure.EXPENDITURE).current_minor == 30_000
+    assert [c.name for c in result.categories] == ["Groceries"]

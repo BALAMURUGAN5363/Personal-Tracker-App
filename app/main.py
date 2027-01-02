@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Sequence
+from pathlib import Path
 
 from app.config import load_config
 from app.core.constants import APP_NAME
@@ -16,7 +17,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--reset-pin", action="store_true", help="remove a forgotten PIN, keeping all data"
     )
+    # For scripts/build_windows.py: does the packaged program have everything it needs?
+    parser.add_argument("--self-test", metavar="NEW_FOLDER", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.self_test:
+        from app.self_test import run_self_test
+
+        return run_self_test(Path(args.self_test))
     config = load_config(data_dir=args.data_dir, demo_mode=True if args.demo else None)
 
     from app.application import run  # Qt is slow to import, so --help should not need it.

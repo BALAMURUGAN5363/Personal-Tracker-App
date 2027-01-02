@@ -130,8 +130,11 @@ class SavingsService:
         """Count a payment or transfer that is already recorded."""
         return self._transactions.relink(transaction_id, goal_id=goal_id)
 
-    def remove_contribution(self, contribution_id: int) -> None:
-        """Take a contribution off its goal. A linked transaction stays in the ledger."""
+    def remove_contribution(self, contribution_id: int, *, confirmed: bool = False) -> None:
+        """Take a contribution off its goal. A linked transaction stays in the ledger.
+
+        One without a transaction is gone for good, so that has to be confirmed.
+        """
         with self._factory() as session:
             row = CommitmentRepository(session).contribution(contribution_id)
             if row is None:
@@ -142,6 +145,10 @@ class SavingsService:
         if transaction_id is not None:
             self._transactions.relink(transaction_id, goal_id=None)
             return
+        if not confirmed:
+            raise ConfirmationRequiredError(
+                f"Delete this entry of {format_inr(amount)} from the goal? This cannot be undone."
+            )
         with session_scope(self._factory) as session:
             row = session.get_one(GoalContribution, contribution_id)
             old = column_values(row)

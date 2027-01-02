@@ -43,6 +43,7 @@ class Worker(QThread):
         try:
             result = self._work()
         except PersonalPulseError as exc:
+            logger.warning("%s failed: %s", type(self).__name__, exc)
             self.failed.emit(str(exc))
         except Exception:
             logger.exception("%s failed", type(self).__name__)

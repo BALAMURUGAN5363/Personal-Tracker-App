@@ -271,6 +271,7 @@ class ImportService:
             where = f" {current.sheet}, row {current.row}:" if current else ""
             reason = exc if isinstance(exc, PersonalPulseError) else "the database refused it"
             raise ImportFileError(f"Nothing was imported.{where} {reason}") from exc
+        logger.info("Imported %d rows, %d were already saved", added, repeated)
         progress(100, "Done")
         return ImportResult(
             added=added,

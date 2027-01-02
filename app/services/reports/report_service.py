@@ -107,6 +107,7 @@ class ReportService:
             self._log(options, export_format, path, None, str(exc) or type(exc).__name__)
             raise
         self._log(options, export_format, path, size, None)
+        logger.info("Report saved: %s", path.name)
         progress(100, "Done")
         return ExportResult(path=path, size_bytes=size)
 
