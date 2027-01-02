@@ -81,6 +81,7 @@ def test_health_metrics(factory: sessionmaker[Session]) -> None:
             "Energy Level",
             "Stress Level",
             "Screen Time",
+            "Meal Regularity",
         ]
         by_key = {metric.metric_key: metric for metric in metrics}
         assert by_key["steps"].default_target == 8_000
@@ -143,7 +144,7 @@ def test_a_phase_1_database_gains_keys_and_only_the_new_category(tmp_path: Path)
     run_migrations(engine)
     factory = create_session_factory(engine)
     with session_scope(factory) as session:
-        assert seed_defaults(session) == 1
+        assert seed_defaults(session) == 2
         assert seed_defaults(session) == 0
     with factory() as session:
         found = session.execute(select(FinanceCategory.name, FinanceCategory.system_key)).all()
@@ -152,4 +153,16 @@ def test_a_phase_1_database_gains_keys_and_only_the_new_category(tmp_path: Path)
             ("My own", None),
             ("Salary", "salary"),
         }
+        assert session.scalars(select(HealthMetric.metric_key)).all() == ["meal_regularity"]
     engine.dispose()
+
+
+def test_a_version_2_database_gains_only_meal_regularity(factory: sessionmaker[Session]) -> None:
+    with session_scope(factory) as session:
+        for model, name in ((HealthMetric, "Meal Regularity"), (HealthMetric, "Screen Time")):
+            session.delete(session.scalars(select(model).filter_by(display_name=name)).one())
+        session.delete(session.scalars(select(FinanceCategory).filter_by(name="Allowance")).first())
+        session.get_one(AppSetting, SEED_VERSION_KEY).value = 2
+        session.flush()
+        assert seed_defaults(session) == 1
+        assert session.scalars(select(HealthMetric).filter_by(metric_key="meal_regularity")).one()

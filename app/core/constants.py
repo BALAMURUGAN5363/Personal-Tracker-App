@@ -240,11 +240,26 @@ class MetricKey(StrEnum):
     ENERGY = "energy_level"
     STRESS = "stress_level"
     SCREEN_TIME = "screen_time_hrs"
+    MEAL_REGULARITY = "meal_regularity"
 
 
 NUMERIC_TYPES: Final = frozenset(
     {MetricDataType.DECIMAL, MetricDataType.INTEGER, MetricDataType.RATING}
 )
+
+
+class InsightLevel(StrEnum):
+    """How much attention an insight asks for. Worked out, never stored."""
+
+    INFORMATION = "information"
+    POSITIVE = "positive"
+    NEEDS_REVIEW = "needs_review"
+    WARNING = "warning"
+
+
+class InsightArea(StrEnum):
+    FINANCE = "finance"
+    HEALTH = "health"
 
 
 class AuditAction(StrEnum):

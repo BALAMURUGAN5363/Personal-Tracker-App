@@ -19,9 +19,11 @@ from PySide6.QtWidgets import (
 from app.core.constants import APP_NAME
 from app.services.finance import FinanceServices
 from app.services.health import HealthServices
+from app.services.overview_service import OverviewService
 from app.ui.navigation import NAVIGATION_ITEMS, NavigationItem, NavigationSidebar, Section
 from app.ui.pages.finance_page import FinancePage
 from app.ui.pages.health_page import HealthPage
+from app.ui.pages.overview_page import OverviewPage
 from app.ui.theme_manager import ThemeManager
 
 
@@ -70,7 +72,11 @@ class MainWindow(QMainWindow):
         self._page_indexes: dict[Section, int] = {}
         for item in NAVIGATION_ITEMS:
             page: QWidget
-            if item.section is Section.FINANCE:
+            if item.section is Section.OVERVIEW:
+                page = self.overview_page = OverviewPage(
+                    item.title, OverviewService(finance, health), theme_manager.theme.tokens
+                )
+            elif item.section is Section.FINANCE:
                 page = self.finance_page = FinancePage(item.title, finance, theme_manager)
             elif item.section is Section.HEALTH:
                 page = self.health_page = HealthPage(item.title, health, theme_manager)
@@ -89,6 +95,15 @@ class MainWindow(QMainWindow):
         self.sidebar.section_selected.connect(self.navigate_to)
         self.sidebar.theme_toggle_requested.connect(theme_manager.toggle)
         theme_manager.theme_changed.connect(self._update_theme_button)
+        self.overview_page.log_requested.connect(
+            lambda: self._run(Section.HEALTH, self.health_page.add_entry)
+        )
+        self.overview_page.expense_requested.connect(
+            lambda: self._run(Section.FINANCE, self.finance_page.add_expense)
+        )
+        self.overview_page.payments_requested.connect(
+            lambda day: self._run(Section.FINANCE, lambda: self.finance_page.show_payments(day))
+        )
         self._update_theme_button()
         self.navigate_to(Section.OVERVIEW)
         # On the window, so they work from every section.

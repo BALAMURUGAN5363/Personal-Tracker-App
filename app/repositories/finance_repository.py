@@ -257,6 +257,28 @@ class FinanceRepository:
         )
         return [(row[0], row[1], bool(row[2]), row[3]) for row in self.session.execute(query)]
 
+    def entry_span(self, until: date) -> DateRange | None:
+        """From the first completed entry of any kind to the last one up to ``until``."""
+        first, last = self.session.execute(
+            select(func.min(_T.transaction_date), func.max(_T.transaction_date)).where(
+                _COMPLETED, _T.transaction_date <= until
+            )
+        ).one()
+        return None if first is None else DateRange(first, last)
+
+    def daily_spending(self, period: DateRange, category: str | None = None) -> dict[date, int]:
+        """Spending on each day that has any, in one category if it is named."""
+        query = (
+            select(_T.transaction_date, func.sum(_T.amount_minor))
+            .where(*_spending_in(period))
+            .group_by(_T.transaction_date)
+        )
+        if category is not None:
+            query = query.join(FinanceCategory, _T.category_id == FinanceCategory.id).where(
+                FinanceCategory.name == category
+            )
+        return {row[0]: row[1] for row in self.session.execute(query)}
+
     def daily_totals(self, period: DateRange) -> list[tuple[date, int, int]]:
         """(day, earned income, spending) for days that have either."""
         income = case(

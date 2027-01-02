@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.services.finance.budget_service import BudgetService
 from app.services.finance.cashflow_service import CashflowService
+from app.services.finance.comparison_service import ComparisonService
 from app.services.finance.essential_service import EssentialNeedsService
 from app.services.finance.expense_service import ExpenseService
 from app.services.finance.income_service import IncomeService
@@ -28,6 +29,7 @@ class FinanceServices:
     budget: BudgetService
     waste: WasteAnalysisService
     savings: SavingsService
+    comparison: ComparisonService
 
 
 def create_finance_services(factory: sessionmaker[Session]) -> FinanceServices:
@@ -43,4 +45,5 @@ def create_finance_services(factory: sessionmaker[Session]) -> FinanceServices:
         budget=BudgetService(factory),
         waste=WasteAnalysisService(factory, expenses),
         savings=SavingsService(factory, transactions, expenses),
+        comparison=ComparisonService(factory),
     )

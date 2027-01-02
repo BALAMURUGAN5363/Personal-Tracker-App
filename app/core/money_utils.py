@@ -98,6 +98,23 @@ def percent_of(part_minor: int, whole_minor: int) -> Decimal | None:
     )
 
 
+def percent_change(current: Decimal | int, previous: Decimal | int) -> Decimal | None:
+    """``(current - previous) / previous * 100`` to one decimal, or ``None`` if previous is 0."""
+    if previous == 0:
+        return None
+    return ((Decimal(current) - Decimal(previous)) * 100 / Decimal(previous)).quantize(
+        Decimal("0.1"), rounding=ROUND_HALF_UP
+    )
+
+
+def divide_minor(amount_minor: int, parts: int) -> int | None:
+    """An equal share to the nearest paisa, halves away from zero. ``None`` for no parts."""
+    _require_minor(amount_minor)
+    if parts == 0:
+        return None
+    return int((Decimal(amount_minor) / parts).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
 def ratio_of(part_minor: int, whole_minor: int) -> Decimal | None:
     """``part / whole`` to two decimals, or ``None`` if whole is zero."""
     _require_minor(part_minor)

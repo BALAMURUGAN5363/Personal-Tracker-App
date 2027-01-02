@@ -63,6 +63,12 @@ def month_range(day: date) -> DateRange:
     return DateRange(day.replace(day=1), day.replace(day=days_in_month(day)))
 
 
+def quarter_range(day: date) -> DateRange:
+    """The calendar quarter that contains ``day``: January to March, and so on."""
+    start = day.replace(month=(day.month - 1) // 3 * 3 + 1, day=1)
+    return DateRange(start, month_range(add_months(start, 2)).end)
+
+
 def add_months(day: date, months: int) -> date:
     """Shift by whole months, clamping to the last day (31 Jan + 1 month = 28/29 Feb)."""
     index = day.year * 12 + day.month - 1 + months

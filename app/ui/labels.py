@@ -20,6 +20,8 @@ from app.core.constants import (
     GoalStatus,
     HealthGoalState,
     HealthGoalType,
+    InsightArea,
+    InsightLevel,
     Justification,
     MetricDataType,
     Necessity,
@@ -29,7 +31,8 @@ from app.core.constants import (
     TransactionType,
     WasteRule,
 )
-from app.core.money_utils import format_percent, group_indian
+from app.core.money_utils import format_inr, format_percent, group_indian
+from app.schemas.comparison import Figure
 from app.schemas.finance import TransactionRead
 from app.schemas.health import MetricRead
 
@@ -166,12 +169,34 @@ PERIOD_UNIT = {
     GoalPeriod.WEEKLY: "week",
     GoalPeriod.MONTHLY: "month",
 }
+INSIGHT_LEVEL = {
+    InsightLevel.INFORMATION: "Information",
+    InsightLevel.POSITIVE: "Positive progress",
+    InsightLevel.NEEDS_REVIEW: "Needs review",
+    InsightLevel.WARNING: "Warning",
+}
+INSIGHT_AREA = {InsightArea.FINANCE: "Finance", InsightArea.HEALTH: "Health"}
+FIGURE = {
+    Figure.INCOME: "Income",
+    Figure.EXPENDITURE: "Expenditure",
+    Figure.SAVINGS: "Savings",
+    Figure.ESSENTIAL: "Essential",
+    Figure.NON_ESSENTIAL: "Non-essential",
+    Figure.UNWANTED: "Unwanted",
+}
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 # The style sheets colour these; the words always say the same thing.
 DUE_TONE = {
     DueState.PAID: "good",
     DueState.PARTLY_PAID: "info",
     DueState.OVERDUE: "bad",
     DueState.DUE: "warn",
+}
+INSIGHT_TONE = {
+    InsightLevel.INFORMATION: "info",
+    InsightLevel.POSITIVE: "good",
+    InsightLevel.NEEDS_REVIEW: "warn",
+    InsightLevel.WARNING: "bad",
 }
 BUDGET_TONE = {
     BudgetStatus.COMFORTABLE: "good",
@@ -191,6 +216,14 @@ def format_date(day: date) -> str:
 
 def format_month(day: date) -> str:
     return f"{day:%B %Y}"
+
+
+def signed_inr(amount_minor: int) -> str:
+    return f"{'+' if amount_minor > 0 else ''}{format_inr(amount_minor)}"
+
+
+def signed_percent(value: Decimal | None) -> str:
+    return f"{'+' if value is not None and value > 0 else ''}{format_percent(value)}"
 
 
 def format_bp(percent_bp: int) -> str:
