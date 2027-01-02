@@ -33,6 +33,14 @@ The first launch creates and seeds the database. Data lives in
 | Ctrl+S, Ctrl+Shift+S | In a dialog: save, or save and add another |
 | Esc | Close a dialog without saving |
 
+## Health shortcuts
+
+| Keys | Action |
+|---|---|
+| Ctrl+H | Log today, or carry on with what is already logged |
+| Ctrl+S | In a dialog: save |
+| Esc | Close a dialog without saving |
+
 ## How money is counted
 
 - **Income** is earned money only. Refunds, reimbursements and allowances are listed separately.
@@ -74,6 +82,24 @@ The first launch creates and seeds the database. Data lives in
 | Fee | Convenience, platform, late and similar fees |
 
 The limits are in `WasteLimits` in `app/services/finance/waste_service.py`.
+
+## How health is counted
+
+- **One entry per day**, with only what you logged. Blank fields are never treated as zero.
+- **Averages** use only the days that have a value, and show `N/A` when there are none.
+- **Sleep** belongs to the day you woke up. It is worked out from the two times, past
+  midnight if need be, unless you type the hours yourself.
+- **Missing days** are past days without an entry since your first one. Today is not missing
+  until it is over, and does not break a streak before then.
+- **Metrics** can be added, edited and hidden under Analytics. Hiding one keeps its values.
+  Built-in metrics cannot be deleted. The steps target sets the "8,000+ steps" figure.
+- **Habits** are ticked by the day. A weekly or monthly habit keeps its streak when it is done
+  on enough days in each week (from Monday) or month.
+- **Health goals** check a day's value, or the average or total of a week or month. Only
+  periods with something logged, and that the goal covers in full, count as met or missed.
+  Changing a target does not alter finished periods.
+- **Possible links** compare two metrics over at least 7 days. They are exploratory and do not
+  show that one causes the other.
 
 ## Test
 

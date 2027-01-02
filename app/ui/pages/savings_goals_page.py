@@ -153,7 +153,7 @@ class GoalCard(QFrame):
         self.history_button.setText("Hide history" if shown else "Show history")
 
 
-class SavingsGoalsPage(PlanningPage):
+class SavingsGoalsPage(PlanningPage[FinanceServices]):
     def __init__(self, services: FinanceServices, tokens: Tokens) -> None:
         super().__init__(services, tokens)
         self.summary = self._add_cards(

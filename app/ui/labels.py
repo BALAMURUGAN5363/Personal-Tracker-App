@@ -2,24 +2,36 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 
 from app.core.constants import (
+    NOT_AVAILABLE,
     BudgetBucket,
     BudgetStatus,
+    ChartType,
     DueState,
     FinancialGoalType,
     Frequency,
+    GoalMeasure,
+    GoalPeriod,
     GoalStatus,
+    HealthGoalState,
+    HealthGoalType,
     Justification,
+    MetricDataType,
     Necessity,
     PaymentMethod,
+    PreferredDirection,
     Priority,
     TransactionType,
     WasteRule,
 )
+from app.core.money_utils import format_percent, group_indian
 from app.schemas.finance import TransactionRead
+from app.schemas.health import MetricRead
 
 NECESSITY = {
     Necessity.ESSENTIAL: "Essential",
@@ -102,6 +114,58 @@ GOAL_STATUS = {
     GoalStatus.COMPLETED: "Completed",
     GoalStatus.CANCELLED: "Cancelled",
 }
+DATA_TYPE = {
+    MetricDataType.DECIMAL: "Number",
+    MetricDataType.INTEGER: "Whole number",
+    MetricDataType.RATING: "Rating",
+    MetricDataType.CATEGORY: "List of choices",
+    MetricDataType.BOOLEAN: "Yes or no",
+    MetricDataType.TEXT: "Text",
+}
+DIRECTION = {
+    PreferredDirection.NEUTRAL: "Neither",
+    PreferredDirection.HIGHER: "Higher",
+    PreferredDirection.LOWER: "Lower",
+}
+CHART_TYPE = {
+    ChartType.LINE: "Line",
+    ChartType.BAR: "Columns",
+    ChartType.PIE: "Share of days",
+    ChartType.NONE: "No chart",
+}
+GOAL_PERIOD = {
+    GoalPeriod.DAILY: "Every day",
+    GoalPeriod.WEEKLY: "Every week",
+    GoalPeriod.MONTHLY: "Every month",
+}
+GOAL_MEASURE = {
+    GoalMeasure.AVERAGE: "Average of the days logged",
+    GoalMeasure.TOTAL: "Total of the days logged",
+}
+HEALTH_GOAL_TYPE = {
+    HealthGoalType.MINIMUM: "At least",
+    HealthGoalType.MAXIMUM: "At most",
+    HealthGoalType.RANGE: "Between",
+    HealthGoalType.BOOLEAN: "Done or logged",
+}
+HEALTH_GOAL_STATE = {
+    HealthGoalState.MET: "Met",
+    HealthGoalState.ON_TRACK: "On track",
+    HealthGoalState.BEHIND: "Not there yet",
+    HealthGoalState.MISSED: "Missed",
+    HealthGoalState.NO_DATA: "Nothing logged",
+}
+HEALTH_GOAL_TONE = {
+    HealthGoalState.MET: "good",
+    HealthGoalState.ON_TRACK: "info",
+    HealthGoalState.BEHIND: "warn",
+    HealthGoalState.MISSED: "bad",
+}
+PERIOD_UNIT = {
+    GoalPeriod.DAILY: "day",
+    GoalPeriod.WEEKLY: "week",
+    GoalPeriod.MONTHLY: "month",
+}
 # The style sheets colour these; the words always say the same thing.
 DUE_TONE = {
     DueState.PAID: "good",
@@ -151,3 +215,66 @@ def classification(row: TransactionRead) -> str:
     if not row.is_spending:
         return ""
     return f"{NECESSITY[row.necessity]} · {JUSTIFICATION[row.justification]}"
+
+
+def format_number(value: Decimal | float | None) -> str:
+    """A health figure with up to two decimals, or none from 1,000 up. ``None`` is ``N/A``."""
+    if value is None:
+        return NOT_AVAILABLE
+    number = Decimal(str(value))
+    step = Decimal(1) if abs(number) >= 1_000 else Decimal("0.01")
+    text = f"{abs(number).quantize(step, rounding=ROUND_HALF_UP):f}"
+    whole, _, part = text.partition(".")
+    part = part.rstrip("0")
+    sign = "-" if number < 0 and (part or whole != "0") else ""
+    return f"{sign}{group_indian(whole)}{'.' if part else ''}{part}"
+
+
+def with_unit(value: Decimal | float | None, unit: str | None) -> str:
+    text = format_number(value)
+    return f"{text} {unit}" if unit and value is not None else text
+
+
+def metric_value(metric: MetricRead, value: bool | int | float | str | None) -> str:
+    """One day's value, or blank if it was not logged."""
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "Yes" if value else "No"
+    return value if isinstance(value, str) else format_number(value)
+
+
+def metric_average(metric: MetricRead, value: Decimal | None) -> str:
+    """An average with its unit. For yes or no it is the share of days with a yes."""
+    if metric.data_type is MetricDataType.BOOLEAN:
+        return format_percent(None if value is None else (value * 100).quantize(Decimal(1)))
+    return with_unit(value, metric.unit)
+
+
+def metric_title(metric: MetricRead) -> str:
+    """The name, with the unit if the name does not already say it."""
+    words = re.findall(r"[^\s()]+", metric.display_name.lower())
+    if metric.unit and metric.unit.lower() not in words:
+        return f"{metric.display_name} ({metric.unit})"
+    return metric.display_name
+
+
+def count(number: int, noun: str) -> str:
+    return f"{number} {noun}{'' if number == 1 else 's'}"
+
+
+def goal_target(
+    kind: HealthGoalType,
+    low: Decimal | float | None,
+    high: Decimal | float | None,
+    unit: str | None,
+) -> str:
+    """A health goal's target in words, such as ``At least 8,000 steps``."""
+    words = HEALTH_GOAL_TYPE[kind]
+    if kind is HealthGoalType.MINIMUM:
+        return f"{words} {with_unit(low, unit)}"
+    if kind is HealthGoalType.MAXIMUM:
+        return f"{words} {with_unit(high, unit)}"
+    if kind is HealthGoalType.RANGE:
+        return f"{words} {format_number(low)} and {with_unit(high, unit)}"
+    return words

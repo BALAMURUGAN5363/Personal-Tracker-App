@@ -1,4 +1,4 @@
-"""Finance charts: grouped columns, a trend line and labelled bars.
+"""Shared chart parts, and the finance charts: grouped columns, a trend line and labelled bars.
 
 Floats appear here only as screen coordinates. Every figure shown as text comes from the
 integer paise supplied by the services.
@@ -7,6 +7,7 @@ integer paise supplied by the services.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 
@@ -96,7 +97,7 @@ class ChartCard(QFrame):
         self._stack.setCurrentWidget(content or self._empty)
 
 
-class _LegendKey(QWidget):
+class LegendKey(QWidget):
     def __init__(self, text: str) -> None:
         super().__init__()
         layout = QHBoxLayout(self)
@@ -169,8 +170,8 @@ class _PlotView(QChartView):
         self.resized()
 
 
-class _PeriodChart(ChartCard):
-    """Base for charts with time along the bottom and rupees up the side."""
+class PeriodChart(ChartCard):
+    """Base for charts with time along the bottom and, unless overridden, rupees up the side."""
 
     _max_labels = MAX_X_LABELS
 
@@ -193,6 +194,14 @@ class _PeriodChart(ChartCard):
     def _series(self) -> QAbstractSeries:
         raise NotImplementedError
 
+    def _all_series(self) -> list[QAbstractSeries]:
+        """In drawing order. The first one places the mouse."""
+        return [self._series()]
+
+    def _days(self) -> list[date]:
+        """The first day of each position along the bottom."""
+        return [point.start for point in self._points]
+
     def _highest(self) -> int:
         raise NotImplementedError
 
@@ -210,8 +219,9 @@ class _PeriodChart(ChartCard):
         chart.legend().hide()
         chart.setBackgroundVisible(False)
         chart.setMargins(QMargins(0, 0, 18, 0))  # Room for the last date.
-        series = self._series()
-        chart.addSeries(series)
+        drawn = self._all_series()
+        for series in drawn:
+            chart.addSeries(series)
         for axis, side in (
             (self._time_axis(), Qt.AlignmentFlag.AlignBottom),
             (self._value_axis(highest), Qt.AlignmentFlag.AlignLeft),
@@ -222,9 +232,10 @@ class _PeriodChart(ChartCard):
             axis.setGridLineColor(QColor(self._tokens.border))
             axis.setLinePen(QPen(QColor(self._tokens.border), 1))
             chart.addAxis(axis, side)
-            series.attachAxis(axis)
+            for series in drawn:
+                series.attachAxis(axis)
 
-        self.view.count = len(self._points)
+        self.view.count = len(self._days())
         self.view.guide_colour = self._tokens.text_muted
         old = self.view.chart()
         self.view.setChart(chart)
@@ -239,11 +250,12 @@ class _PeriodChart(ChartCard):
     def _time_axis(self) -> QCategoryAxis:
         axis = QCategoryAxis()
         axis.setGridLineVisible(False)
-        axis.setRange(-0.5, len(self._points) - 0.5)
+        days = self._days()
+        axis.setRange(-0.5, len(days) - 0.5)
         axis.setStartValue(-0.5)
-        step = -(-len(self._points) // self._max_labels)
-        for index in range(0, len(self._points), step):
-            day = self._points[index].start
+        step = -(-len(days) // self._max_labels)
+        for index in range(0, len(days), step):
+            day = days[index]
             axis.append(f"{day.day} {day:%b}" if self._daily else f"{day:%b %y}", index)
         return axis
 
@@ -256,10 +268,10 @@ class _PeriodChart(ChartCard):
         return axis
 
 
-class IncomeExpenseChart(_PeriodChart):
+class IncomeExpenseChart(PeriodChart):
     def __init__(self, tokens: Tokens) -> None:
         super().__init__("Income vs expenses", "No income or expenses in this period", tokens)
-        self._income_key, self._spending_key = _LegendKey("Income"), _LegendKey("Expenses")
+        self._income_key, self._spending_key = LegendKey("Income"), LegendKey("Expenses")
         self._header.addWidget(self._income_key)
         self._header.addSpacing(8)
         self._header.addWidget(self._spending_key)
@@ -306,7 +318,7 @@ class IncomeExpenseChart(_PeriodChart):
         )
 
 
-class AllocationChart(_PeriodChart):
+class AllocationChart(PeriodChart):
     """Needs, wants and savings as a share of each month's income.
 
     Savings can be negative, so the columns grow up and down from a zero line.
@@ -317,7 +329,7 @@ class AllocationChart(_PeriodChart):
     def __init__(self, tokens: Tokens) -> None:
         super().__init__("Needs, wants and savings by month", "No income in this year", tokens)
         self._rows: Sequence[AnalysisRow] = []
-        self._keys = [_LegendKey(name) for name in ("Needs", "Wants", "Savings")]
+        self._keys = [LegendKey(name) for name in ("Needs", "Wants", "Savings")]
         for key in self._keys:
             self._header.addWidget(key)
             self._header.addSpacing(8)
@@ -397,7 +409,7 @@ class AllocationChart(_PeriodChart):
         )
 
 
-class SpendingTrendChart(_PeriodChart):
+class SpendingTrendChart(PeriodChart):
     def __init__(self, tokens: Tokens) -> None:
         super().__init__("Spending trend", "No spending in this period", tokens)
 
@@ -447,15 +459,75 @@ class _Bar(QWidget):
         painter.drawRoundedRect(QRectF(-4, 0, width + 4, self.height()), 4, 4)
 
 
-class BarListChart(ChartCard):
-    """Amounts compared as horizontal bars, each with its name, value and share."""
+@dataclass(frozen=True, slots=True)
+class BarRow:
+    """``fill`` is how much of the width the bar takes, from 0 to 1."""
 
-    def __init__(self, title: str, empty_text: str, tokens: Tokens, *, max_rows: int = 8) -> None:
+    name: str
+    fill: float
+    value: str
+    hint: str = ""
+
+
+class LabelledBars(ChartCard):
+    """Horizontal bars, each with its name and value in words."""
+
+    def __init__(self, title: str, empty_text: str, tokens: Tokens) -> None:
         super().__init__(title, empty_text)
         self._tokens = tokens
+        self._bars: list[BarRow] = []
+        self._content: QWidget | None = None
+
+    @property
+    def bars(self) -> list[BarRow]:
+        return list(self._bars)
+
+    def set_bars(self, bars: Sequence[BarRow]) -> None:
+        self._bars = list(bars)
+        self._draw()
+
+    def set_theme(self, tokens: Tokens) -> None:
+        self._tokens = tokens
+        self._draw()
+
+    def _colour(self) -> str:
+        return self._tokens.spending
+
+    def _draw(self) -> None:
+        if self._content is not None:
+            self._stack.removeWidget(self._content)
+            self._content.deleteLater()
+            self._content = None
+        if not self._bars:
+            self._show(None)
+            return
+        self._content = QWidget()
+        grid = QGridLayout(self._content)
+        grid.setContentsMargins(0, 4, 0, 0)
+        grid.setHorizontalSpacing(12)
+        grid.setVerticalSpacing(8)
+        grid.setColumnStretch(1, 1)
+        for row, bar in enumerate(self._bars):
+            value, hint = QLabel(bar.value), QLabel(bar.hint)
+            hint.setObjectName("hint")
+            for label in (value, hint):
+                label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            grid.addWidget(QLabel(bar.name), row, 0)
+            grid.addWidget(_Bar(bar.fill, self._colour()), row, 1)
+            grid.addWidget(value, row, 2)
+            grid.addWidget(hint, row, 3)
+        grid.setRowStretch(len(self._bars), 1)
+        self._stack.addWidget(self._content)
+        self._show(self._content)
+
+
+class BarListChart(LabelledBars):
+    """Amounts compared as bars, each with its value and share of the total."""
+
+    def __init__(self, title: str, empty_text: str, tokens: Tokens, *, max_rows: int = 8) -> None:
+        super().__init__(title, empty_text, tokens)
         self._max_rows = max_rows
         self._rows: list[tuple[str, int]] = []
-        self._content: QWidget | None = None
 
     @property
     def rows(self) -> list[tuple[str, int]]:
@@ -469,38 +541,18 @@ class BarListChart(ChartCard):
             rest = shown[keep:]
             shown = [*shown[:keep], (f"{len(rest)} others", sum(amount for _, amount in rest))]
         self._rows = shown
-        self._draw()
-
-    def set_theme(self, tokens: Tokens) -> None:
-        self._tokens = tokens
-        self._draw()
-
-    def _draw(self) -> None:
-        if self._content is not None:
-            self._stack.removeWidget(self._content)
-            self._content.deleteLater()
-            self._content = None
-        total = sum(amount for _, amount in self._rows)
-        if not total:
-            self._show(None)
-            return
-        highest = max(amount for _, amount in self._rows)
-        self._content = QWidget()
-        grid = QGridLayout(self._content)
-        grid.setContentsMargins(0, 4, 0, 0)
-        grid.setHorizontalSpacing(12)
-        grid.setVerticalSpacing(8)
-        grid.setColumnStretch(1, 1)
-        for row, (name, amount) in enumerate(self._rows):
-            value = QLabel(format_inr(amount))
-            share = QLabel(format_percent(percent_of(amount, total)))
-            share.setObjectName("hint")
-            for label in (value, share):
-                label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            grid.addWidget(QLabel(name), row, 0)
-            grid.addWidget(_Bar(amount / highest, self._tokens.spending), row, 1)
-            grid.addWidget(value, row, 2)
-            grid.addWidget(share, row, 3)
-        grid.setRowStretch(len(self._rows), 1)
-        self._stack.addWidget(self._content)
-        self._show(self._content)
+        total = sum(amount for _, amount in shown)
+        highest = max((amount for _, amount in shown), default=0)
+        self.set_bars(
+            [
+                BarRow(
+                    name,
+                    amount / highest,
+                    format_inr(amount),
+                    format_percent(percent_of(amount, total)),
+                )
+                for name, amount in shown
+            ]
+            if total
+            else []
+        )

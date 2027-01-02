@@ -16,7 +16,7 @@ from app.models import FinancialGoal, GoalContribution
 from app.repositories.commitment_repository import CommitmentRepository
 from app.schemas.finance import TransactionLinks, TransactionRead
 from app.schemas.planning import ContributionRead, GoalInput, GoalRead
-from app.services.finance.audit import column_values, record_audit
+from app.services.audit import column_values, record_audit
 from app.services.finance.expense_service import ExpenseService
 from app.services.finance.transaction_service import TransactionService
 

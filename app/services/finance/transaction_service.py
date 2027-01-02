@@ -50,7 +50,7 @@ from app.schemas.finance import (
     TransactionPage,
     TransactionRead,
 )
-from app.services.finance.audit import Snapshot, record_audit
+from app.services.audit import Snapshot, record_audit
 
 UNDO_LIMIT = 50
 PAGE_SIZE = 100

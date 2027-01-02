@@ -7,6 +7,7 @@ still to come; use :func:`elapsed_days` for averages and projections to date.
 from __future__ import annotations
 
 import calendar
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date, time, timedelta
@@ -121,6 +122,42 @@ def elapsed_days(period: DateRange, today: date | None = None) -> int:
     if today < period.start:
         return 0
     return (min(today, period.end) - period.start).days + 1
+
+
+def previous_period(period: DateRange) -> DateRange:
+    """The period of the same length just before. Whole months give the months before them."""
+    if period.start.day == 1 and period.end.day == days_in_month(period.end):
+        months = (period.end.year - period.start.year) * 12 + period.end.month - period.start.month
+        return DateRange(add_months(period.start, -months - 1), period.start - timedelta(days=1))
+    return DateRange(period.start - timedelta(days=period.days), period.start - timedelta(days=1))
+
+
+def year_earlier(period: DateRange) -> DateRange:
+    """The same dates last year. A range that ends with February still does."""
+    start, end = add_months(period.start, -12), add_months(period.end, -12)
+    if period.end.day == days_in_month(period.end):
+        end = end.replace(day=days_in_month(end))
+    return DateRange(start, end)
+
+
+_TIME = re.compile(r"(\d{1,2})(?:[:.]?(\d{2}))?\s*([ap])?\.?(?:m\.?)?", re.IGNORECASE)
+
+
+def parse_time(text: str) -> time | None:
+    """Read a time of day such as ``22:30``, ``2230`` or ``10:30 pm``. Blank gives ``None``."""
+    text = text.strip()
+    if not text:
+        return None
+    match = _TIME.fullmatch(text)
+    if match:
+        hour, minute, half = int(match[1]), int(match[2] or 0), (match[3] or "").lower()
+        if half and 1 <= hour <= 12:
+            hour = hour % 12 + (12 if half == "p" else 0)
+        elif half:
+            hour = 99
+        if hour < 24 and minute < 60:
+            return time(hour, minute)
+    raise ValidationError(f"“{text}” is not a time. Use a form like 22:30 or 10:30 pm")
 
 
 def duration_minutes(start: time, end: time) -> int:

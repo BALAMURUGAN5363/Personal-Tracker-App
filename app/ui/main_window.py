@@ -18,8 +18,10 @@ from PySide6.QtWidgets import (
 
 from app.core.constants import APP_NAME
 from app.services.finance import FinanceServices
+from app.services.health import HealthServices
 from app.ui.navigation import NAVIGATION_ITEMS, NavigationItem, NavigationSidebar, Section
 from app.ui.pages.finance_page import FinancePage
+from app.ui.pages.health_page import HealthPage
 from app.ui.theme_manager import ThemeManager
 
 
@@ -49,7 +51,12 @@ class PlaceholderPage(QWidget):
 
 class MainWindow(QMainWindow):
     def __init__(
-        self, theme_manager: ThemeManager, finance: FinanceServices, *, demo_mode: bool = False
+        self,
+        theme_manager: ThemeManager,
+        finance: FinanceServices,
+        health: HealthServices,
+        *,
+        demo_mode: bool = False,
     ) -> None:
         super().__init__()
         self._theme_manager = theme_manager
@@ -65,6 +72,8 @@ class MainWindow(QMainWindow):
             page: QWidget
             if item.section is Section.FINANCE:
                 page = self.finance_page = FinancePage(item.title, finance, theme_manager)
+            elif item.section is Section.HEALTH:
+                page = self.health_page = HealthPage(item.title, health, theme_manager)
             else:
                 page = PlaceholderPage(item)
             self._page_indexes[item.section] = self.pages.addWidget(page)
@@ -88,9 +97,14 @@ class MainWindow(QMainWindow):
             ("Ctrl+I", self.finance_page.add_income),
             ("Ctrl+T", self.finance_page.add_transfer),
             ("Ctrl+F", self.finance_page.show_search),
-            ("Ctrl+Z", self.finance_page.undo),
         ):
-            QShortcut(QKeySequence(keys), self, lambda run=action: self._run_finance(run))
+            QShortcut(QKeySequence(keys), self, lambda run=action: self._run(Section.FINANCE, run))
+        QShortcut(
+            QKeySequence("Ctrl+H"),
+            self,
+            lambda: self._run(Section.HEALTH, self.health_page.add_entry),
+        )
+        QShortcut(QKeySequence("Ctrl+Z"), self, self._undo)
 
     @property
     def current_section(self) -> Section:
@@ -102,9 +116,16 @@ class MainWindow(QMainWindow):
         self.pages.setCurrentIndex(self._page_indexes[section])
         self.sidebar.set_current(section)
 
-    def _run_finance(self, action: Callable[[], object]) -> None:
-        self.navigate_to(Section.FINANCE)
+    def _run(self, section: Section, action: Callable[[], object]) -> None:
+        self.navigate_to(section)
         action()
+
+    def _undo(self) -> None:
+        # Undoing a transaction while looking at health entries would be a surprise.
+        if self.current_section is Section.HEALTH:
+            self.health_page.explain_undo()
+        else:
+            self._run(Section.FINANCE, self.finance_page.undo)
 
     def _update_theme_button(self) -> None:
         self.sidebar.theme_button.setText(

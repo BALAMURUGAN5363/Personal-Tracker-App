@@ -208,6 +208,45 @@ class GoalPeriod(StrEnum):
     MONTHLY = "monthly"
 
 
+class GoalMeasure(StrEnum):
+    """How a week's or month's values become the one figure a goal is checked against."""
+
+    AVERAGE = "average"
+    TOTAL = "total"
+
+
+class HealthGoalState(StrEnum):
+    """How a goal stands in one period. Worked out, never stored."""
+
+    MET = "met"
+    ON_TRACK = "on_track"
+    BEHIND = "behind"
+    MISSED = "missed"
+    NO_DATA = "no_data"
+
+
+class MetricKey(StrEnum):
+    """Built-in health metrics the app relies on, found by key so that renaming them is safe."""
+
+    WEIGHT = "weight_kg"
+    SLEEP = "sleep_hrs"
+    STEPS = "steps"
+    WATER = "water_l"
+    WORKOUT_TYPE = "workout_type"
+    WORKOUT_MIN = "workout_min"
+    CALORIES = "calories_intake"
+    MOOD = "mood"
+    SLEEP_QUALITY = "sleep_quality"
+    ENERGY = "energy_level"
+    STRESS = "stress_level"
+    SCREEN_TIME = "screen_time_hrs"
+
+
+NUMERIC_TYPES: Final = frozenset(
+    {MetricDataType.DECIMAL, MetricDataType.INTEGER, MetricDataType.RATING}
+)
+
+
 class AuditAction(StrEnum):
     CREATE = "create"
     UPDATE = "update"

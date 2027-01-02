@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -42,6 +42,6 @@ def _json(values: Snapshot | None) -> Snapshot | None:
     if values is None:
         return None
     return {
-        key: value.isoformat() if isinstance(value, (date, datetime)) else value
+        key: value.isoformat() if isinstance(value, (date, datetime, time)) else value
         for key, value in values.items()
     }

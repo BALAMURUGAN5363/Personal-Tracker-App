@@ -24,7 +24,7 @@ from app.repositories.finance_repository import FinanceRepository
 from app.schemas.common import validated
 from app.schemas.finance import TransactionInput, TransactionLinks, TransactionRead
 from app.schemas.planning import CommitmentInput, CommitmentRead, CommitmentsMonth, Reminder
-from app.services.finance.audit import column_values, record_audit
+from app.services.audit import column_values, record_audit
 from app.services.finance.schedule import due_dates, standing
 from app.services.finance.transaction_service import TransactionService, check_references
 

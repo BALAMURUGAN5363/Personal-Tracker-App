@@ -15,6 +15,7 @@ from app.core.logging_config import configure_logging
 from app.database.engine import initialize_database
 from app.database.session import create_session_factory
 from app.services.finance import create_finance_services
+from app.services.health import create_health_services
 from app.ui.main_window import MainWindow
 from app.ui.theme_manager import ThemeManager
 
@@ -40,8 +41,13 @@ def run(config: AppConfig) -> int:
     previous_hook = sys.excepthook
     sys.excepthook = _report_unexpected_error
     try:
-        finance = create_finance_services(create_session_factory(engine))
-        window = MainWindow(ThemeManager(qt_app), finance, demo_mode=config.demo_mode)
+        factory = create_session_factory(engine)
+        window = MainWindow(
+            ThemeManager(qt_app),
+            create_finance_services(factory),
+            create_health_services(factory),
+            demo_mode=config.demo_mode,
+        )
         window.show()
         return qt_app.exec()
     finally:

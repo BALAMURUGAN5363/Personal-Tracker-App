@@ -62,7 +62,7 @@ def from_minor(amount_minor: int) -> Decimal:
     return Decimal(f"{sign}{rupees}.{paise:02d}")
 
 
-def _group_indian(digits: str) -> str:
+def group_indian(digits: str) -> str:
     head, tail = digits[:-3], digits[-3:]
     groups = [tail]
     while head:
@@ -81,7 +81,7 @@ def format_inr(amount_minor: int | None, *, parentheses: bool = False) -> str:
         return NOT_AVAILABLE
     _require_minor(amount_minor)
     rupees, paise = divmod(abs(amount_minor), MINOR_PER_MAJOR)
-    text = f"{CURRENCY_SYMBOL} {_group_indian(str(rupees))}.{paise:02d}"
+    text = f"{CURRENCY_SYMBOL} {group_indian(str(rupees))}.{paise:02d}"
     if amount_minor >= 0:
         return text
     return f"({text})" if parentheses else f"-{text}"

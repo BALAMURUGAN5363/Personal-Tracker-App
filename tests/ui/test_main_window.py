@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QApplication, QLabel
 from app.config import AppConfig
 from app.main import main
 from app.services.finance import FinanceServices
+from app.services.health import HealthServices
 from app.ui.main_window import MainWindow
 from app.ui.navigation import NAVIGATION_ITEMS, Section
 from app.ui.theme_manager import Theme, ThemeManager
@@ -17,8 +18,10 @@ from tests.ui.windows import destroy
 
 
 @pytest.fixture
-def window(qt_app: QApplication, finance: FinanceServices) -> Iterator[MainWindow]:
-    window = MainWindow(ThemeManager(qt_app), finance)
+def window(
+    qt_app: QApplication, finance: FinanceServices, health: HealthServices
+) -> Iterator[MainWindow]:
+    window = MainWindow(ThemeManager(qt_app), finance, health)
     window.show()
     yield window
     destroy(window)

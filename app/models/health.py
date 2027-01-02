@@ -9,6 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.constants import (
     ChartType,
+    GoalMeasure,
     GoalPeriod,
     HealthGoalType,
     MetricDataType,
@@ -175,6 +176,9 @@ class HealthGoal(TimestampMixin, Base):
     goal_type: Mapped[HealthGoalType] = mapped_column(enum_type(HealthGoalType, "goal_type"))
     period: Mapped[GoalPeriod] = mapped_column(
         enum_type(GoalPeriod, "period"), default=GoalPeriod.DAILY
+    )
+    measure: Mapped[GoalMeasure] = mapped_column(
+        enum_type(GoalMeasure, "measure"), default=GoalMeasure.AVERAGE, server_default="average"
     )
     target_min: Mapped[float | None]
     target_max: Mapped[float | None]

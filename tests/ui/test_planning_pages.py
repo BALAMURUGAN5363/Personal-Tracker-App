@@ -17,6 +17,7 @@ from app.core.constants import (
 )
 from app.schemas.planning import CommitmentInput, EssentialInput, GoalInput
 from app.services.finance import FinanceServices
+from app.services.health import HealthServices
 from app.ui.main_window import MainWindow
 from app.ui.navigation import Section
 from app.ui.pages import budget_page, planning_page
@@ -29,9 +30,11 @@ DASHBOARD, TRANSACTIONS, ESSENTIALS, BUDGET, WASTE, GOALS = range(6)
 
 
 @pytest.fixture
-def page(qt_app: QApplication, finance: FinanceServices) -> Iterator[FinancePage]:
+def page(
+    qt_app: QApplication, finance: FinanceServices, health: HealthServices
+) -> Iterator[FinancePage]:
     """The Finance section, showing March 2026."""
-    window = MainWindow(ThemeManager(qt_app), finance)
+    window = MainWindow(ThemeManager(qt_app), finance, health)
     window.show()
     window.navigate_to(Section.FINANCE)
     window.finance_page.date_filter.set_custom(MARCH)

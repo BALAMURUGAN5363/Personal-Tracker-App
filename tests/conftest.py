@@ -14,6 +14,7 @@ from app.config import AppConfig, load_config
 from app.database.engine import create_sqlite_engine, initialize_database
 from app.database.session import create_session_factory
 from app.services.finance import FinanceServices, create_finance_services
+from app.services.health import HealthServices, create_health_services
 from tests.ledger import Ledger
 
 if TYPE_CHECKING:
@@ -71,6 +72,11 @@ def factory(engine: Engine) -> sessionmaker[Session]:
 @pytest.fixture
 def finance(factory: sessionmaker[Session]) -> FinanceServices:
     return create_finance_services(factory)
+
+
+@pytest.fixture
+def health(factory: sessionmaker[Session]) -> HealthServices:
+    return create_health_services(factory)
 
 
 @pytest.fixture
