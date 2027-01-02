@@ -8,11 +8,11 @@ from typing import Any
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QPersistentModelIndex, Qt
 from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QTableView
 
+from app import labels
 from app.core.constants import TransactionStatus
 from app.core.money_utils import format_inr
 from app.schemas.finance import TransactionFilter, TransactionPage, TransactionRead
 from app.services.finance.transaction_service import PAGE_SIZE, TransactionService
-from app.ui import labels
 
 type _Index = QModelIndex | QPersistentModelIndex
 

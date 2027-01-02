@@ -23,6 +23,9 @@ The first launch creates and seeds the database. Data lives in
 `%LOCALAPPDATA%\PersonalPulse\`, never in this repository. The environment variables
 `PERSONALPULSE_DATA_DIR` and `PERSONALPULSE_DEMO=1` do the same as the two flags.
 
+Demo mode can also be opened from **Settings**. Its database is separate and starts with made-up
+data. The app always opens with your own data unless started with `--demo`.
+
 ## Finance shortcuts
 
 | Keys | Action |
@@ -126,6 +129,59 @@ Under Finance, **Compare** sets a month or quarter beside another one.
   Changing a target does not alter finished periods.
 - **Possible links** compare two metrics over at least 7 days. They are exploratory and do not
   show that one causes the other.
+
+## Reports
+
+**Reports > Export** saves a finance or health report for any period as Excel, PDF or CSV.
+
+- Before a report is saved, its rows are added up again and compared with the dashboard. If a
+  total differs, nothing is saved and the history says why.
+- **Include notes** and **Leave out ...** decide what is in the file. Leaving out sensitive
+  fields covers payees, accounts, payment methods and balances, or weight, calories, mood and
+  stress. It does not cover metrics you added yourself, or what you typed in a description.
+- Months in the budget, 50/30/20 and comparison tables are whole months, even when the period
+  covers part of one.
+- An existing file is never replaced. Every attempt is listed under **Earlier reports**.
+
+## Import
+
+**Reports > Import** shows every row before anything is saved. A backup is made first, and the
+new rows are saved all together or not at all. An import cannot be undone with Ctrl+Z; restore
+the backup instead.
+
+| What it holds | Layout |
+|---|---|
+| Monthly finance workbook | A sheet for each month, such as `Jan - 2026`, with Credit, Debit and Description for each account, and a credit card list |
+| Health workbook | Sheets with a Date heading beside others such as Weight (kg), Steps and Water (L) |
+| Other finance or health table | Any CSV or Excel table. You choose what each column holds |
+
+- **Already saved** means the same date, type, amount, accounts and description. For health it
+  means that the day has an entry, which is kept.
+- **Problem** rows are left out. Save them as a CSV file with the reason beside each, correct
+  them, and import that file.
+- In the finance workbook, both sides of a transfer become one entry. A credit that nothing
+  explains is saved as *Refund or other credit*, so it does not count as income. Colours, such
+  as green for paid, and purchase or installment plans are not read.
+- The totals written in the sheets are compared with the rows that were read.
+
+## Backups
+
+- One automatic backup is made each day that the app is open. The latest 7 days, 4 weeks and 12
+  months that have one are kept, which you can change. Backups you make yourself are never
+  deleted.
+- Each one is a whole copy made by SQLite and checked before it gets its name.
+- Restoring backs up the present data first and puts it back if anything fails. Older backups
+  are brought up to date. The PIN stays as it is now.
+- Backups and reports are **not encrypted**. They are in `backups` and `exports` beside the
+  database.
+
+## PIN lock
+
+A PIN of 4 to 12 digits under **Settings** locks the window at each start and with Ctrl+L. Only a
+salted scrypt hash is stored. After 5 wrong tries each further one has to wait, up to an hour.
+
+The PIN does not encrypt the database, so it does not stop someone who can open your files. If
+you forget it, `python -m app.main --reset-pin` removes it and keeps your data.
 
 ## Test
 

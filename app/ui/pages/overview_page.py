@@ -8,6 +8,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QResizeEvent, QShowEvent
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
+from app import labels
 from app.core.constants import NOT_AVAILABLE
 from app.core.money_utils import format_inr, format_percent
 from app.schemas.health import HealthGoalRead
@@ -15,7 +16,6 @@ from app.schemas.overview import Insight, Overview
 from app.schemas.planning import GoalRead
 from app.services.health.analytics_service import CAUSATION_NOTE
 from app.services.overview_service import MISSING_DAYS, OverviewService, is_reached
-from app.ui import labels
 from app.ui.components.summary_card import set_tone
 from app.ui.pages.finance_dashboard import clear_grid
 from app.ui.pages.planning_page import PlanningPage, button

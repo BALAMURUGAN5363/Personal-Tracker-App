@@ -37,3 +37,19 @@ class UndoError(PersonalPulseError):
 
 class DatabaseError(PersonalPulseError):
     """The database could not be opened, migrated or seeded."""
+
+
+class ReportError(PersonalPulseError):
+    """A report could not be built or saved."""
+
+
+class ImportFileError(PersonalPulseError):
+    """A file to import cannot be read, or is not laid out as expected."""
+
+
+class BackupError(PersonalPulseError):
+    """A backup could not be made, checked or restored."""
+
+
+class PinError(PersonalPulseError):
+    """The PIN was refused. The message says why."""

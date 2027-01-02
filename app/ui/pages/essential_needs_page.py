@@ -6,6 +6,7 @@ from datetime import date
 
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout
 
+from app import labels
 from app.core.constants import MOVEMENT_TYPES, DueState, Frequency
 from app.core.date_utils import DateRange, month_range
 from app.core.money_utils import format_inr
@@ -18,7 +19,6 @@ from app.schemas.planning import (
 )
 from app.services.finance import FinanceServices
 from app.services.finance.schedule import payment_day
-from app.ui import labels
 from app.ui.components.record_table import RecordTable, TableColumn
 from app.ui.dialogs.commitment_dialog import CommitmentDialog
 from app.ui.dialogs.essential_dialog import EssentialDialog

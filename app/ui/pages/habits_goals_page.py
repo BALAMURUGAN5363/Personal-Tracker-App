@@ -7,11 +7,11 @@ from datetime import date
 from PySide6.QtCore import QDate
 from PySide6.QtWidgets import QHBoxLayout, QLabel
 
+from app import labels
 from app.core.constants import GoalPeriod, HealthGoalType
 from app.core.money_utils import format_percent
 from app.schemas.health import HabitRead, HealthGoalRead
 from app.services.health import HealthServices
-from app.ui import labels
 from app.ui.components.inputs import DateEdit
 from app.ui.components.record_table import RecordTable, TableColumn
 from app.ui.dialogs.habit_dialog import HabitDialog

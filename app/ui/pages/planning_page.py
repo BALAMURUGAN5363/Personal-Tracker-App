@@ -109,6 +109,13 @@ class PlanningPage[S](QWidget):
         self.changed.emit(message, can_undo)
         return True
 
+    def _attempt(self, action: Callable[[], object]) -> None:
+        """Do something that changes no data, and report only a failure."""
+        try:
+            action()
+        except PersonalPulseError as exc:
+            self.failed.emit(str(exc))
+
     def _delete(self, action: Callable[..., None], record_id: int, name: str) -> None:
         """Run a delete that asks for confirmation first."""
         try:

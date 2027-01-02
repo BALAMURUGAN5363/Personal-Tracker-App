@@ -19,6 +19,7 @@ from app.core.constants import APP_NAME, DATABASE_FILENAME
 
 ENV_DATA_DIR = "PERSONALPULSE_DATA_DIR"
 ENV_DEMO = "PERSONALPULSE_DEMO"
+DEMO_DIR = "demo"
 _TRUTHY = {"1", "true", "yes", "on"}
 
 
@@ -49,6 +50,13 @@ class AppConfig:
     def logs_dir(self) -> Path:
         return self.data_dir / "logs"
 
+    def with_demo(self, demo_mode: bool) -> AppConfig:
+        """The same place with demo mode switched on or off."""
+        if demo_mode == self.demo_mode:
+            return self
+        folder = self.data_dir / DEMO_DIR if demo_mode else self.data_dir.parent
+        return AppConfig(data_dir=folder, demo_mode=demo_mode)
+
     def ensure_directories(self) -> None:
         """Create the data directory and its subdirectories if they are missing."""
         for directory in (
@@ -77,4 +85,4 @@ def load_config(data_dir: str | Path | None = None, demo_mode: bool | None = Non
         demo_mode = os.environ.get(ENV_DEMO, "").strip().lower() in _TRUTHY
     chosen = data_dir or os.environ.get(ENV_DATA_DIR)
     root = Path(chosen).expanduser().resolve() if chosen else _default_data_dir()
-    return AppConfig(data_dir=root / "demo" if demo_mode else root, demo_mode=demo_mode)
+    return AppConfig(data_dir=root / DEMO_DIR if demo_mode else root, demo_mode=demo_mode)

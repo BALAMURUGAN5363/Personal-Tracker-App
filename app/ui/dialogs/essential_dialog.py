@@ -6,11 +6,11 @@ from datetime import date
 
 from PySide6.QtWidgets import QCheckBox, QLineEdit, QWidget
 
+from app import labels
 from app.core.constants import Frequency, Priority
 from app.schemas.common import validated
 from app.schemas.planning import EssentialInput, EssentialRead
 from app.services.finance import FinanceServices
-from app.ui import labels
 from app.ui.components.inputs import AmountEdit, ChoiceBox, DateEdit
 from app.ui.dialogs.form_dialog import FormDialog, required_amount
 

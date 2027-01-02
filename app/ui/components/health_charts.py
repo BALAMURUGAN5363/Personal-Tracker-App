@@ -11,9 +11,9 @@ from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QColor, QPen
 
 from app.core.constants import ChartType, MetricDataType
+from app.labels import format_number, metric_title, with_unit
 from app.schemas.health import MetricRead, TrendPoint
 from app.ui.components.chart_widget import MAX_COLUMN_PX, LabelledBars, LegendKey, PeriodChart
-from app.ui.labels import format_number, metric_title, with_unit
 from app.ui.styles.tokens import Tokens
 
 # Past this many days single values blur together, so only their average is drawn.

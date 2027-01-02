@@ -105,35 +105,7 @@ class TransactionService:
         The date applies to a whole account, so give all parts of an account together.
         """
         with session_scope(self._factory) as session:
-            repo = FinanceRepository(session)
-            for balance in balances:
-                account = repo.account(balance.account_id)
-                if account is None:
-                    raise NotFoundError("That account no longer exists")
-                target: Any = account
-                if balance.envelope_id is not None:
-                    target = repo.envelope(balance.envelope_id)
-                    if target is None or target.account_id != account.id:
-                        raise ValidationError("That envelope belongs to another account")
-                old = {
-                    "opening_balance_minor": target.opening_balance_minor,
-                    "opening_balance_date": account.opening_balance_date,
-                }
-                target.opening_balance_minor = balance.amount_minor
-                account.opening_balance_date = as_of
-                new = {
-                    "opening_balance_minor": balance.amount_minor,
-                    "opening_balance_date": as_of,
-                }
-                if new != old:
-                    record_audit(
-                        session,
-                        AuditAction.UPDATE,
-                        target.__tablename__,
-                        target.id,
-                        old,
-                        new,
-                    )
+            apply_opening_balances(session, balances, as_of)
 
     # --- Reading ----------------------------------------------------------------------
 
@@ -317,6 +289,56 @@ class TransactionService:
             raise
         self._undo.pop()
         return step.description
+
+
+# --- For callers that own the transaction ---------------------------------------------
+
+
+def apply_opening_balances(
+    session: Session, balances: Iterable[OpeningBalance], as_of: date
+) -> None:
+    repo = FinanceRepository(session)
+    for balance in balances:
+        account = repo.account(balance.account_id)
+        if account is None:
+            raise NotFoundError("That account no longer exists")
+        target: Any = account
+        if balance.envelope_id is not None:
+            target = repo.envelope(balance.envelope_id)
+            if target is None or target.account_id != account.id:
+                raise ValidationError("That envelope belongs to another account")
+        old = {
+            "opening_balance_minor": target.opening_balance_minor,
+            "opening_balance_date": account.opening_balance_date,
+        }
+        target.opening_balance_minor = balance.amount_minor
+        account.opening_balance_date = as_of
+        new = {
+            "opening_balance_minor": balance.amount_minor,
+            "opening_balance_date": as_of,
+        }
+        if new != old:
+            record_audit(
+                session,
+                AuditAction.UPDATE,
+                target.__tablename__,
+                target.id,
+                old,
+                new,
+            )
+
+
+def insert_transaction(session: Session, data: TransactionInput) -> None:
+    """Check, add and audit one entry. It cannot be undone one by one."""
+    repo = FinanceRepository(session)
+    data = check_references(repo, data)
+    row = FinanceTransaction()
+    _apply(repo, row, data, _UndoStep(""))
+    repo.add(row)
+    session.flush()
+    record_audit(
+        session, AuditAction.CREATE, FinanceTransaction.__tablename__, row.id, None, _snapshot(row)
+    )
 
 
 # --- Direction ------------------------------------------------------------------------

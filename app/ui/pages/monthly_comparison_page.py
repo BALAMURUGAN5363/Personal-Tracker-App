@@ -7,6 +7,7 @@ from datetime import date
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QTableWidgetItem
 
+from app import labels
 from app.core.date_utils import DateRange, add_months
 from app.core.money_utils import format_inr
 from app.schemas.comparison import (
@@ -20,7 +21,6 @@ from app.schemas.comparison import (
 )
 from app.schemas.finance import PeriodPoint
 from app.services.finance import FinanceServices
-from app.ui import labels
 from app.ui.components.chart_widget import (
     AllocationChart,
     BarRow,

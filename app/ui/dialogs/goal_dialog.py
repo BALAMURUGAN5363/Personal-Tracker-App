@@ -6,12 +6,12 @@ from datetime import date
 
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLineEdit, QWidget
 
+from app import labels
 from app.core.constants import FinancialGoalType
 from app.core.date_utils import add_months
 from app.schemas.common import validated
 from app.schemas.planning import GoalInput, GoalRead
 from app.services.finance import FinanceServices
-from app.ui import labels
 from app.ui.components.inputs import AmountEdit, ChoiceBox, DateEdit
 from app.ui.dialogs.form_dialog import FormDialog, required_amount
 

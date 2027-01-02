@@ -70,11 +70,6 @@ QFrame#card {
     border-radius: 12px;
 }
 
-QLabel#placeholderText {
-    color: #a3adba;
-    font-size: 15px;
-}
-
 /* Finance */
 QWidget#scrollContent {
     background-color: transparent;
@@ -261,7 +256,7 @@ QSlider::handle:horizontal {
 
 QSlider::handle:horizontal:focus { border-color: #e8ebf0; }
 
-QDoubleSpinBox {
+QDoubleSpinBox, QSpinBox {
     color: #e8ebf0;
     background-color: #1e232b;
     border: 1px solid #2d343f;
@@ -270,7 +265,7 @@ QDoubleSpinBox {
     min-height: 20px;
 }
 
-QDoubleSpinBox:focus { border-color: #3fb8a9; }
+QDoubleSpinBox:focus, QSpinBox:focus { border-color: #3fb8a9; }
 
 QCheckBox, QRadioButton { color: #e8ebf0; background-color: transparent; }
 

@@ -6,6 +6,7 @@ from datetime import date
 
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLineEdit, QWidget
 
+from app import labels
 from app.core.constants import (
     ChartType,
     GoalMeasure,
@@ -17,7 +18,6 @@ from app.core.date_utils import add_months
 from app.schemas.common import validated
 from app.schemas.health import HealthGoalInput, HealthGoalRead, MetricRead
 from app.services.health import HealthServices
-from app.ui import labels
 from app.ui.components.inputs import ChoiceBox, DateEdit
 from app.ui.dialogs.form_dialog import FormDialog
 from app.ui.dialogs.metric_dialog import plain_number, read_number

@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QLineEdit, QWidget
 
+from app import labels
 from app.core.constants import GoalPeriod
 from app.schemas.common import validated
 from app.schemas.health import HABIT_LIMITS, HabitInput, HabitRead
 from app.services.health import HealthServices
-from app.ui import labels
 from app.ui.components.inputs import ChoiceBox, DateEdit
 from app.ui.dialogs.form_dialog import FormDialog
 

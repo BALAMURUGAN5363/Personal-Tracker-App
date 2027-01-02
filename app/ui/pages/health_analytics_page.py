@@ -7,13 +7,13 @@ from decimal import Decimal
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel
 
+from app import labels
 from app.core.constants import ChartType, MetricDataType
 from app.core.date_utils import DatePreset, DateRange, previous_period, year_earlier
 from app.core.money_utils import format_percent
 from app.schemas.health import MetricComparison, MetricRead, MetricStats, Streak
 from app.services.health import HealthServices
 from app.services.health.analytics_service import CAUSATION_NOTE
-from app.ui import labels
 from app.ui.components.date_filter import DateFilter
 from app.ui.components.health_charts import MetricTrendChart, ShareBars
 from app.ui.components.inputs import ChoiceBox

@@ -11,9 +11,9 @@ from PySide6.QtGui import QColor, QFont, QHelpEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QToolTip, QWidget
 
 from app.core.money_utils import format_compact, format_inr
+from app.labels import WEEKDAYS, format_date
 from app.schemas.comparison import DaySpending
 from app.ui.components.chart_widget import ChartCard
-from app.ui.labels import WEEKDAYS, format_date
 from app.ui.styles.tokens import Tokens
 
 ROW_HEIGHT = 40

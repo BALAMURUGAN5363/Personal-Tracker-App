@@ -23,6 +23,7 @@ from app.database.session import session_scope
 from app.models import FinanceTransaction
 from app.services.finance import FinanceServices
 from app.services.health import HealthServices
+from app.services.system import SystemServices
 from app.ui.components.chart_widget import nice_ticks
 from app.ui.components.data_table import HEADERS
 from app.ui.dialogs.add_expense import AddExpenseDialog
@@ -43,9 +44,9 @@ SHIFT = Qt.KeyboardModifier.ShiftModifier
 
 @pytest.fixture
 def window(
-    qt_app: QApplication, finance: FinanceServices, health: HealthServices
+    qt_app: QApplication, finance: FinanceServices, health: HealthServices, system: SystemServices
 ) -> Iterator[MainWindow]:
-    window = MainWindow(ThemeManager(qt_app), finance, health)
+    window = MainWindow(ThemeManager(qt_app), finance, health, system)
     window.show()
     window.activateWindow()
     assert QTest.qWaitForWindowActive(window)

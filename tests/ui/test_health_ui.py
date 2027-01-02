@@ -13,6 +13,7 @@ from app.core.date_utils import DatePreset
 from app.schemas.health import HabitInput, HealthEntryInput, MetricInput
 from app.services.finance import FinanceServices
 from app.services.health import HealthServices
+from app.services.system import SystemServices
 from app.ui.dialogs.add_health_entry import AddHealthEntryDialog
 from app.ui.main_window import MainWindow
 from app.ui.navigation import Section
@@ -28,10 +29,10 @@ DASHBOARD, LOG, ANALYTICS, HABITS = range(4)
 
 @pytest.fixture
 def page(
-    qt_app: QApplication, finance: FinanceServices, health: HealthServices
+    qt_app: QApplication, finance: FinanceServices, health: HealthServices, system: SystemServices
 ) -> Iterator[HealthPage]:
     """The Health section, showing March 2026."""
-    window = MainWindow(ThemeManager(qt_app), finance, health)
+    window = MainWindow(ThemeManager(qt_app), finance, health, system)
     window.show()
     window.navigate_to(Section.HEALTH)
     window.health_page.date_filter.set_custom(MARCH)

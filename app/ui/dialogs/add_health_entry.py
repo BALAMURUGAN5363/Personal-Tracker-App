@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 from app.core.constants import MetricDataType, MetricKey
 from app.core.date_utils import parse_time
 from app.core.exceptions import ValidationError
+from app.labels import format_date, format_number, metric_title
 from app.schemas.common import validated
 from app.schemas.health import HealthEntryInput, HealthEntryRead, MetricRead
 from app.services.health import HealthServices
@@ -29,7 +30,6 @@ from app.services.health.entry_service import sleep_hours
 from app.ui.components.inputs import ChoiceBox, DateEdit
 from app.ui.dialogs.form_dialog import FormDialog
 from app.ui.dialogs.metric_dialog import plain_number, read_number
-from app.ui.labels import format_date, format_number, metric_title
 
 NOT_LOGGED = "Not logged"
 
